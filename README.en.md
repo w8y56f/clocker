@@ -9,7 +9,7 @@ Clocker is a world clock for the macOS menu bar. Save the places you check most 
 - **World clocks:** Search by city, country, or time zone. Give locations custom names and notes. Common time zones are searchable offline.
 - **Menu bar and floating window:** Open the location cards from the menu bar, pin the panel, or switch to a floating window.
 - **Time conversion:** Use the time scroller to preview another time, with optional UTC offsets and time differences relative to your Mac.
-- **Desktop widgets:** See your saved locations without opening the panel. The small widget shows the first location, and the medium widget shows up to three.
+- **Desktop widgets:** See your saved locations without opening the panel. Digital clocks follow the panel order. Small shows the first location, medium shows up to three, and large shows up to six.
 - **Calendar and reminders:** With permission, Clocker can show upcoming calendar events and let you set reminders for saved locations.
 
 ## About this fork

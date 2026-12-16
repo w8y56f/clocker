@@ -5,31 +5,35 @@ import WidgetKit
 
 private struct ClockEntry: TimelineEntry {
     let date: Date
-    let locations: [WidgetLocation]?
+    let snapshot: WidgetSnapshot?
 }
 
 private struct ClockProvider: TimelineProvider {
     func placeholder(in context: Context) -> ClockEntry {
-        ClockEntry(date: .now, locations: [
+        ClockEntry(date: .now, snapshot: WidgetSnapshot(locations: [
             WidgetLocation(label: "Singapore", timeZoneIdentifier: "Asia/Singapore"),
             WidgetLocation(label: "Los Angeles", timeZoneIdentifier: "America/Los_Angeles"),
             WidgetLocation(label: "Seoul", timeZoneIdentifier: "Asia/Seoul"),
-        ])
+            WidgetLocation(label: "Sydney", timeZoneIdentifier: "Australia/Sydney"),
+            WidgetLocation(label: "London", timeZoneIdentifier: "Europe/London"),
+            WidgetLocation(label: "Tokyo", timeZoneIdentifier: "Asia/Tokyo"),
+        ], dayMode: 0, showUTC: true, chinese: Locale.current.language.languageCode == .chinese))
     }
 
     func getSnapshot(in context: Context, completion: @escaping (ClockEntry) -> Void) {
         completion(context.isPreview ? placeholder(in: context) :
-            ClockEntry(date: .now, locations: try? WidgetLocations.read()))
+            ClockEntry(date: .now, snapshot: try? WidgetLocations.read()))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<ClockEntry>) -> Void) {
-        let locations = try? WidgetLocations.read()
+        let snapshot = try? WidgetLocations.read()
         let now = Date()
         let nextMinute = Date(timeIntervalSinceReferenceDate: (floor(now.timeIntervalSinceReferenceDate / 60) + 1) * 60)
-        let entries = [ClockEntry(date: now, locations: locations)] + (0..<60).map { minute in
-            ClockEntry(date: nextMinute.addingTimeInterval(Double(minute * 60)), locations: locations)
+        // Keep another hour of entries available if WidgetKit delays the next reload.
+        let entries = [ClockEntry(date: now, snapshot: snapshot)] + (0..<120).map { minute in
+            ClockEntry(date: nextMinute.addingTimeInterval(Double(minute * 60)), snapshot: snapshot)
         }
-        completion(Timeline(entries: entries, policy: .after(nextMinute.addingTimeInterval(3600))))
+        completion(Timeline(entries: entries, policy: .after(nextMinute.addingTimeInterval(59 * 60))))
     }
 }
 
@@ -39,60 +43,78 @@ private struct ClockWidgetView: View {
 
     var body: some View {
         Group {
-            if let locations = entry.locations, !locations.isEmpty {
-                HStack(spacing: 12) {
-                    ForEach(Array(locations.prefix(family == .systemSmall ? 1 : 3).enumerated()), id: \.offset) { _, location in
-                        clock(for: location)
-                            .frame(maxWidth: .infinity)
+            if let snapshot = entry.snapshot, !snapshot.locations.isEmpty {
+                let limit = family == .systemSmall ? 1 : (family == .systemMedium ? 3 : 6)
+                VStack(spacing: 0) {
+                    ForEach(Array(snapshot.locations.prefix(limit).enumerated()), id: \.offset) { index, location in
+                        if index > 0 { Divider() }
+                        row(location, snapshot: snapshot)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
                 }
-            } else if entry.locations == nil {
-                Text("Open Clocker to load locations")
             } else {
-                Text("Add a location in Clocker")
-            }
-        }
-        .multilineTextAlignment(.center)
-        .containerBackground(.fill.tertiary, for: .widget)
-    }
-
-    private func clock(for location: WidgetLocation) -> some View {
-        let timeZone = location.timeZoneIdentifier.flatMap(TimeZone.init(identifier:)) ?? .autoupdatingCurrent
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = timeZone
-        let time = calendar.dateComponents([.hour, .minute], from: entry.date)
-        let hour = Double(time.hour ?? 0)
-        let minute = Double(time.minute ?? 0)
-
-        return VStack(spacing: 5) {
-            ZStack {
-                Circle().strokeBorder(.secondary, lineWidth: 1)
-                ForEach(0..<12) { tick in
-                    VStack {
-                        Capsule().fill(.secondary)
-                            .frame(width: 1, height: tick.isMultiple(of: 3) ? 6 : 3)
-                        Spacer(minLength: 0)
-                    }
-                    .padding(3)
-                    .rotationEffect(.degrees(Double(tick) * 30))
+                let chinese = entry.snapshot?.chinese ?? (Locale.current.language.languageCode == .chinese)
+                if entry.snapshot == nil {
+                    Text(chinese ? "请打开 Clocker 加载地点" : "Open Clocker to load locations")
+                } else {
+                    Text(chinese ? "请在 Clocker 中添加地点" : "Add a location in Clocker")
                 }
-                hand(length: 15, width: 3, degrees: hour * 30 + minute / 2)
-                hand(length: 22, width: 2, degrees: minute * 6)
             }
-            .frame(width: 58, height: 58)
-            .accessibilityHidden(true)
-            Text(location.label).font(.caption).lineLimit(1)
-            Text(entry.date, format: Date.FormatStyle(date: .omitted, time: .shortened, timeZone: timeZone))
-                .font(.caption.monospacedDigit())
         }
-        .accessibilityElement(children: .combine)
+        .containerBackground(Color(nsColor: .windowBackgroundColor), for: .widget)
     }
 
-    private func hand(length: CGFloat, width: CGFloat, degrees: Double) -> some View {
-        Capsule()
-            .frame(width: width, height: length)
-            .offset(y: -length / 2)
-            .rotationEffect(.degrees(degrees))
+    private func row(_ location: WidgetLocation, snapshot: WidgetSnapshot) -> some View {
+        let zone = location.timeZoneIdentifier.flatMap(TimeZone.init(identifier:)) ?? .autoupdatingCurrent
+        let time = CardClock.formatted(entry.date, pattern: location.format, zone: zone,
+                                       locale: Locale(identifier: "en_US_POSIX"))
+        let day = CardClock.cardDate(at: entry.date, zone: zone, localZone: .autoupdatingCurrent,
+                                     mode: snapshot.dayMode, locale: Locale(identifier: snapshot.chinese ? "zh-Hans" : "en_US"),
+                                     translate: snapshot.translate)
+        let offset = CardClock.utcOffsetString(seconds: zone.secondsFromGMT(for: entry.date))
+        let small = family == .systemSmall
+        let large = family == .systemLarge
+        let name = HStack(spacing: 4) {
+            if location.timeZoneIdentifier == nil {
+                Image(systemName: "location.fill")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .accessibilityLabel(Text(snapshot.chinese ? "系统时区" : "System time zone"))
+            }
+            Text(verbatim: location.label).minimumScaleFactor(0.85)
+        }.font(.system(size: large ? 14 : 13, weight: .bold))
+        let digits = Text(verbatim: time)
+            .font(.system(size: small ? 30 : (large ? 19 : 17), weight: .bold))
+            .monospacedDigit()
+            .minimumScaleFactor(0.7)
+            .layoutPriority(1)
+
+        return VStack(spacing: small ? 6 : 1) {
+            if small {
+                name
+                digits
+                if snapshot.showUTC { Text(verbatim: offset).foregroundStyle(.secondary) }
+                if !day.isEmpty { Text(verbatim: day).foregroundStyle(.secondary) }
+            } else {
+                HStack(spacing: 6) {
+                    name
+                    Spacer(minLength: 0)
+                    digits
+                }
+                if snapshot.showUTC || !day.isEmpty {
+                    HStack(spacing: 6) {
+                        if snapshot.showUTC { Text(verbatim: offset) }
+                        Spacer(minLength: 0)
+                        Text(verbatim: day)
+                    }
+                    .foregroundStyle(.secondary)
+                }
+            }
+        }
+        .font(.system(size: large || small ? 13 : 12))
+        .lineLimit(1)
+        .minimumScaleFactor(0.75)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -104,6 +126,6 @@ struct ClockerWidget: Widget {
         }
         .configurationDisplayName("Clocker Time Zones")
         .description("See the current time in your saved locations.")
-        .supportedFamilies([.systemSmall, .systemMedium])
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }

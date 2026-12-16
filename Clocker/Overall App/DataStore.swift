@@ -48,6 +48,36 @@ class DataStore: NSObject {
         super.init()
 
         setupSyncNotification()
+        if publishesWidgetLocations {
+            let center = NotificationCenter.default
+            center.addObserver(self, selector: #selector(refreshWidgetPreferences),
+                               name: UserDefaults.didChangeNotification, object: defaults)
+            center.addObserver(self, selector: #selector(refreshWidgetPreferences),
+                               name: .interfaceLanguageDidChange, object: nil)
+            publishWidgetLocations(from: cachedTimezones)
+        }
+    }
+
+    private struct WidgetPreferences: Equatable {
+        let format: NSNumber
+        let mode: Int
+        let showUTC: Bool
+        let chinese: Bool
+    }
+
+    private var publishedPreferences: WidgetPreferences?
+    private var widgetPreferences: WidgetPreferences {
+        WidgetPreferences(format: timezoneFormat(), mode: userDefaults.integer(forKey: UserDefaultKeys.relativeDateKey),
+                          showUTC: userDefaults.integer(forKey: UserDefaultKeys.showUTCOffset) != 1,
+                          chinese: InterfaceLanguage.panelDateLocale.language.languageCode == .chinese)
+    }
+
+    @objc private func refreshWidgetPreferences() {
+        DispatchQueue.main.async {
+            if self.publishedPreferences != self.widgetPreferences {
+                self.publishWidgetLocations(from: self.cachedTimezones)
+            }
+        }
     }
 
     func setupSyncNotification() {
@@ -142,18 +172,21 @@ class DataStore: NSObject {
     }
 
     private func publishWidgetLocations(from timezones: [Data]) {
+        let preferences = widgetPreferences
+        publishedPreferences = preferences
         let locations = timezones.compactMap { archive -> WidgetLocation? in
             guard let location = TimezoneData.customObject(from: archive) else { return nil }
             let zone = location.timezone()
-            let identifier = location.isSystemTimezone ? nil : zone
-            let existingLabel = location.formattedTimezoneLabel()
-            let label = location.customLabel?.isEmpty != false && existingLabel == zone
-                ? (zone.split(separator: "/").last.map(String.init) ?? zone).replacingOccurrences(of: "_", with: " ")
-                : existingLabel
-            return WidgetLocation(label: label, timeZoneIdentifier: identifier)
+            let format = location.timezoneFormat(preferences.format)
+            // Widget timelines have minute precision, including when the panel shows seconds.
+            let pattern = format == DateFormat.epochTime ? "HH:mm" : format.replacingOccurrences(of: ":ss", with: "")
+            return WidgetLocation(label: location.formattedTimezoneLabel(),
+                                  timeZoneIdentifier: location.isSystemTimezone ? nil : zone, format: pattern)
         }
+        let snapshot = WidgetSnapshot(locations: locations, dayMode: preferences.mode,
+                                      showUTC: preferences.showUTC, chinese: preferences.chinese)
         do {
-            if try WidgetLocations.write(locations) {
+            if try WidgetLocations.write(snapshot) {
                 WidgetCenter.shared.reloadTimelines(ofKind: WidgetLocations.kind)
             }
         } catch {

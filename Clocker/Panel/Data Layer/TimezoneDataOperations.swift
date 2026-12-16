@@ -213,12 +213,7 @@ extension TimezoneDataOperations {
     }
 
     static func utcOffsetString(seconds: Int) -> String {
-        guard seconds != 0 else { return "UTC" }
-        let minutes = abs(seconds) / 60
-        let sign = seconds < 0 ? "−" : "+"
-        let fraction = minutes % 60
-        let suffix = fraction == 0 ? "" : String(format: ":%02d", fraction)
-        return "UTC\(sign)\(minutes / 60)\(suffix)"
+        CardClock.utcOffsetString(seconds: seconds)
     }
 
     func date(with sliderValue: Int, displayType: TimezoneData.DateDisplayType) -> String {
@@ -238,31 +233,8 @@ extension TimezoneDataOperations {
     }
 
     static func cardDate(at instant: Date, zone: TimeZone, localZone: TimeZone, mode: Int, locale: Locale) -> String {
-        let targetOffset = zone.secondsFromGMT(for: instant)
-        let localOffset = localZone.secondsFromGMT(for: instant)
-        let difference = hourDifference((targetOffset - localOffset) / 60)
-        let label: String
-        switch mode {
-        case 0:
-            // Compare the two civil dates on a common calendar, including across year boundaries.
-            var calendar = Calendar(identifier: .gregorian)
-            calendar.timeZone = .gmt
-            let localDay = calendar.startOfDay(for: instant.addingTimeInterval(TimeInterval(localOffset)))
-            let targetDay = calendar.startOfDay(for: instant.addingTimeInterval(TimeInterval(targetOffset)))
-            switch calendar.dateComponents([.day], from: localDay, to: targetDay).day {
-            case -1: label = "Yesterday".localized()
-            case 0: label = "Today".localized()
-            case 1: label = "Tomorrow".localized()
-            default: label = instant.formatter(with: "EEE", timeZone: zone.identifier, locale: locale)
-            }
-        case 1:
-            label = instant.formatter(with: "EEE", timeZone: zone.identifier, locale: locale)
-        case 2:
-            let format = locale.language.languageCode == .chinese ? "M月d日" : "MMM d"
-            label = instant.formatter(with: format, timeZone: zone.identifier, locale: locale)
-        default: return ""
-        }
-        return label + ", " + difference
+        CardClock.cardDate(at: instant, zone: zone, localZone: localZone, mode: mode, locale: locale,
+                           translate: InterfaceLanguage.localized)
     }
 
     // Returns shortened weekday given a date
@@ -270,13 +242,6 @@ extension TimezoneDataOperations {
     private func shortWeekdayText(_ date: Date) -> String {
         let localizedFormatter = DateFormatterManager.localizedSimpleFormatter("E")
         return localizedFormatter.string(from: date)
-    }
-
-    private static func hourDifference(_ minutes: Int) -> String {
-        let magnitude = abs(minutes)
-        let sign = minutes < 0 ? "-" : "+"
-        let fraction = magnitude % 60
-        return sign + String(magnitude / 60) + "h" + (fraction == 0 ? "" : " " + String(fraction) + "m")
     }
 
     // Exposed to public for tests!
