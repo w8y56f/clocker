@@ -23,6 +23,8 @@ Run from the repository root. A packaging-only request produces a local DMG. A r
 
 ## Publish
 
+Publish every GitHub release as a standard Release. Omit `--prerelease` and `--draft` when creating the release. If the task is to change an existing release from Pre-release to Release, edit it in place with `gh release edit <tag> --prerelease=false` and preserve its tag and assets. Verify that `isPrerelease` and `isDraft` are both false before reporting completion.
+
 Write release notes from changes since the previous release. Use separate `## English` and `## 简体中文` sections with equivalent user-visible changes. Pass the notes to GitHub using a file.
 
 Upload the verified DMG and Sparkle ZIP to the agreed GitHub Release. Download the public assets and verify their bytes and filenames against the local files. Generate the updated signed appcast using the verified ZIP and `scripts/make-appcast.py` as described in the release guide. Publish it to master only after the ZIP is publicly accessible. Fetch the live feed again and verify its signature, version, build, and enclosure URL before reporting the release. For local packaging, report the DMG path and verified architectures.
