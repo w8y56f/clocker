@@ -1,12 +1,30 @@
-<?xml version="1.0" encoding="UTF-8" standalone="yes"?><!-- sparkle-sign-warning:
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><!-- sparkle-sign-warning:
 IMPORTANT: This file was signed by Sparkle. Any modifications to this file requires re-signing this file with generate_appcast or sign_update! The signed signature will be embedded at the end of this file.
---><rss version="2.0">
+--><rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
   <channel>
     <title>Clocker Updates</title>
     <link>https://github.com/w8y56f/clocker/releases</link>
+    <item>
+      <title>Clocker 0.9.1</title>
+      <link>https://github.com/w8y56f/clocker/releases/tag/v0.9.1</link>
+      <sparkle:shortVersionString>0.9.1</sparkle:shortVersionString>
+      <sparkle:version>2</sparkle:version>
+      <sparkle:minimumSystemVersion>14.0.0</sparkle:minimumSystemVersion>
+      <description sparkle:format="plain-text">## English
+
+- Adds a reusable DMG packaging script that checks Intel and Apple silicon support for the app and its embedded components.
+- This release uses an Apple Development signature. It is supplied as a manual-install DMG and has not been notarized.
+
+## 简体中文
+
+- 新增可重复执行的 DMG 打包脚本，并检查主程序和内嵌组件是否同时支持 Intel 和 Apple 芯片。
+- 此版本使用 Apple Development 签名，提供手动安装的 DMG，未经 Apple 公证。</description>
+      <pubDate>Wed, 16 Dec 2026 14:56:47 +0000</pubDate>
+      <enclosure url="https://github.com/w8y56f/clocker/releases/download/v0.9.1/Clocker-0.9.1-universal.zip" length="10243384" type="application/octet-stream" sparkle:edSignature="vB9+CqkXKjGNtgCKFBCCUvw4IJ0GD9tBWsfzkeCfPLSPn46OpAoThrlViznkomnJUtI1EE1r+8o7DVvIBk1eBA=="></enclosure>
+    </item>
     <description>Stable Clocker releases</description>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: 9AlKhjMzwnMSQjOSR6NKseGtO1m6OWlkL6Ut+SELQwvMj4TlHA7STRJ2M5xE/WiL0cEQ+WH9WBLm6bPmDdmECQ==
-length: 492
+edSignature: TAMG1q0/soVgqAMvZjIMbr6kIYoMrbaVEkJwA5eL57Yz/gkr4V3JgoDGKqBlwSyka6InJPGvNAg40lgx/jJ3DA==
+length: 1772
 -->
