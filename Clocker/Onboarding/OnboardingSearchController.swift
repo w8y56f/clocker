@@ -30,7 +30,6 @@ class OnboardingSearchController: NSViewController {
               let dictionary = NSDictionary(contentsOfFile: path),
               let apiKey = dictionary["GeocodingKey"] as? String
         else {
-            assertionFailure("Unable to find the API key")
             return ""
         }
         return apiKey
@@ -328,6 +327,13 @@ class OnboardingSearchController: NSViewController {
 
         if searchString.count < 3 {
             resetIfNeccesary(searchString)
+            return
+        }
+
+        if geocodingKey.isEmpty {
+            searchResultsDataSource?.cleanupFilterArray()
+            findLocalSearchResultsForTimezones()
+            prepareUIForPresentingResults()
             return
         }
 

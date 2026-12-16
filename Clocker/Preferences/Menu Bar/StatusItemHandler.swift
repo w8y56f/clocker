@@ -90,13 +90,10 @@ class StatusItemHandler: NSObject {
         // Initial state has been figured out. Time to set it!
         currentState = menubarState
         
-        func setSelector() {
-            statusItem.button?.action = #selector(menubarIconClicked(_:))
-        }
-        
         statusItem.button?.target = self
+        statusItem.button?.action = #selector(menubarIconClicked(_:))
+        statusItem.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
         statusItem.autosaveName = NSStatusItem.AutosaveName("ClockerStatusItem")
-        setSelector()
     }
     
     private func setupNotificationObservers() {
@@ -184,7 +181,7 @@ class StatusItemHandler: NSObject {
             return
         }
         
-        mainDelegate.togglePanel(sender)
+        mainDelegate.handleStatusItemClick(sender)
     }
     
     @objc func updateMenubar() {

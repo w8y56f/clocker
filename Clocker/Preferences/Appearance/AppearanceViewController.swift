@@ -15,7 +15,8 @@ class AppearanceViewController: ParentViewController {
     @IBOutlet var includeDateInMenubarControl: NSSegmentedControl!
     @IBOutlet var includePlaceNameControl: NSSegmentedControl!
     @IBOutlet var appearanceTab: NSTabView!
-    @IBOutlet var appDisplayControl: NSSegmentedControl!
+    @IBOutlet private var languageLabel: NSTextField!
+    @IBOutlet private var languagePopup: NSPopUpButton!
     @IBOutlet var syncLabel: NSTextField!
     @IBOutlet var syncSegementedControl: NSSegmentedControl!
 
@@ -26,8 +27,7 @@ class AppearanceViewController: ParentViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
 
-        informationLabel.stringValue = "Favourite a timezone to enable menubar display options.".localized()
-        informationLabel.textColor = NSColor.secondaryLabelColor
+        refreshLanguageControls()
 
         let chosenFormat = DataStore.shared().timezoneFormat().intValue
         let supportedTimeFormats = ["h:mm a (7:08 PM)",
@@ -69,13 +69,13 @@ class AppearanceViewController: ParentViewController {
             theme.font = NSFont.systemFont(ofSize: 13)
         }
 
-        setup()
+        refreshInterfaceLanguage()
 
         themeDidChangeNotification = NotificationCenter.default.addObserver(forName: .themeDidChangeNotification, object: nil, queue: OperationQueue.main) { _ in
             self.setup()
             self.animateBackgroundColorChange()
             self.view.needsDisplay = true // Let's make the color change permanent.
-            self.previewPanelTableView.reloadData()
+            self.reloadPreview()
         }
 
         previewTimezones = [TimezoneData(with: ["customLabel": "San Francisco",
@@ -83,7 +83,7 @@ class AppearanceViewController: ParentViewController {
                                                 "place_id": "TestIdentifier",
                                                 "timezoneID": "America/Los_Angeles",
                                                 "nextUpdate": "",
-                                                "note": "Your individual note about this location goes here!",
+                                                "note": "Notes you add to this location appear here.",
                                                 "latitude": "37.7749295",
                                                 "longitude": "-122.4194155"])]
 
@@ -91,13 +91,29 @@ class AppearanceViewController: ParentViewController {
         appearanceTab.selectTabViewItem(at: 0)
 
         // Setup Preview Pane
+        previewPanelTableView.style = .plain
+        previewPanelTableView.usesAutomaticRowHeights = false
         previewPanelTableView.dataSource = self
         previewPanelTableView.delegate = self
-        previewPanelTableView.reloadData()
+        reloadPreview()
         previewPanelTableView.selectionHighlightStyle = .none
         previewPanelTableView.enclosingScrollView?.hasVerticalScroller = false
-        previewPanelTableView.enclosingScrollView?.wantsLayer = true
-        previewPanelTableView.enclosingScrollView?.layer?.cornerRadius = 12
+        previewContainer.layer?.cornerRadius = 12
+        previewContainer.layer?.borderWidth = 1
+    }
+
+    private var previewDetailHeight: CGFloat = 0
+
+    private func reloadPreview() {
+        guard !previewTimezones.isEmpty else { return }
+        previewHeight.constant = tableView(previewPanelTableView, heightOfRow: 0) + 16
+        previewPanelTableView.reloadData()
+        if let cell = previewPanelTableView.view(atColumn: 0, row: 0, makeIfNecessary: true) as? TimezoneCellView {
+            cell.layoutSubtreeIfNeeded()
+            previewDetailHeight = cell.extraDetailHeight
+            previewPanelTableView.noteHeightOfRows(withIndexesChanged: IndexSet(integer: 0))
+            previewHeight.constant = tableView(previewPanelTableView, heightOfRow: 0) + 16
+        }
     }
 
     deinit {
@@ -129,10 +145,6 @@ class AppearanceViewController: ParentViewController {
         let shouldDisplayCompact = DataStore.shared().shouldDisplay(.menubarCompactMode)
         menubarMode.setSelected(true, forSegment: shouldDisplayCompact ? 0 : 1)
 
-        // True is Menubar Only and False is Menubar + Dock
-        let appDisplayOptions = DataStore.shared().shouldDisplay(.appDisplayOptions)
-        appDisplayControl.setSelected(true, forSegment: appDisplayOptions ? 0 : 1)
-
         // Set the Sync value from NSUbiqutousKeyValueStore
         let syncEnabled = NSUbiquitousKeyValueStore.default.bool(forKey: UserDefaultKeys.enableSyncKey)
         syncSegementedControl.setSelected(true, forSegment: syncEnabled ? 0 : 1)
@@ -140,6 +152,8 @@ class AppearanceViewController: ParentViewController {
 
     @IBOutlet var timeFormatLabel: NSTextField!
     @IBOutlet var panelTheme: NSTextField!
+    @IBOutlet private var dayDisplayControl: NSSegmentedControl!
+    @IBOutlet private var offsetDisplayLabel: NSTextField!
     @IBOutlet var dayDisplayOptionsLabel: NSTextField!
     @IBOutlet var showSliderLabel: NSTextField!
     @IBOutlet var showSunriseLabel: NSTextField!
@@ -148,17 +162,52 @@ class AppearanceViewController: ParentViewController {
     @IBOutlet var includeDateLabel: NSTextField!
     @IBOutlet var includeDayLabel: NSTextField!
     @IBOutlet var includePlaceLabel: NSTextField!
-    @IBOutlet var appDisplayLabel: NSTextField!
     @IBOutlet var menubarModeLabel: NSTextField!
     @IBOutlet var previewLabel: NSTextField!
     @IBOutlet var miscelleaneousLabel: NSTextField!
 
     // Panel Preview
+    @IBOutlet private var previewContainer: NSView!
+    @IBOutlet private var previewHeight: NSLayoutConstraint!
     @IBOutlet var previewPanelTableView: NSTableView!
 
+    private func refreshLanguageControls() {
+        informationLabel.stringValue = "Favourite a timezone to enable menubar display options.".localized()
+        informationLabel.textColor = NSColor.secondaryLabelColor
+
+        appearanceTab.tabViewItem(at: 0).label = "Panel".localized()
+        appearanceTab.tabViewItem(at: 1).label = "Misc".localized()
+        for (index, key) in ["Relative", "Actual", "Date in mmm/dd", "Hide"].enumerated() {
+            dayDisplayControl.setLabel(key.localized(), forSegment: index)
+        }
+        languagePopup.removeAllItems()
+        languagePopup.addItems(withTitles: InterfaceLanguage.allCases.map(\.title))
+        if let index = InterfaceLanguage.allCases.firstIndex(of: .selected) {
+            languagePopup.selectItem(at: index)
+        }
+    }
+
+    override func refreshInterfaceLanguage() {
+        super.refreshInterfaceLanguage()
+        refreshLanguageControls()
+        let groupTitles = [2: "-- With Seconds --", 5: "-- 12 Hour with Preceding 0 --",
+                           8: "-- 12 Hour w/o AM/PM --", 11: "Epoch Time"]
+        for (index, title) in groupTitles {
+            timeFormat.item(at: index)?.title = title.localized()
+        }
+        let selectedRange = sliderDayRangePopup.indexOfSelectedItem
+        sliderDayRangePopup.removeAllItems()
+        sliderDayRangePopup.addItems(withTitles: (1...7).map { String(format: "%d days".localized(), $0) })
+        sliderDayRangePopup.selectItem(at: selectedRange)
+        setup()
+        reloadPreview()
+    }
+
     private func setup() {
+        languageLabel.stringValue = "Language".localized()
         timeFormatLabel.stringValue = "Time Format".localized()
         panelTheme.stringValue = "Panel Theme".localized()
+        offsetDisplayLabel.stringValue = "Show UTC Offset".localized()
         dayDisplayOptionsLabel.stringValue = "Day Display Options".localized()
         showSliderLabel.stringValue = "Time Scroller".localized()
         showSunriseLabel.stringValue = "Show Sunrise/Sunset".localized()
@@ -172,15 +221,25 @@ class AppearanceViewController: ParentViewController {
         previewLabel.stringValue = "Preview".localized()
         miscelleaneousLabel.stringValue = "Miscellaneous".localized()
 
-        [timeFormatLabel, panelTheme,
-         dayDisplayOptionsLabel, showSliderLabel,
+        [languageLabel, timeFormatLabel, panelTheme,
+         offsetDisplayLabel, dayDisplayOptionsLabel, showSliderLabel,
          showSunriseLabel, largerTextLabel, syncLabel, futureSliderRangeLabel,
-         includeDayLabel, includeDateLabel, includePlaceLabel, appDisplayLabel, menubarModeLabel,
+         includeDayLabel, includeDateLabel, includePlaceLabel, menubarModeLabel,
          previewLabel, miscelleaneousLabel].forEach {
             $0?.textColor = Themer.shared().mainTextColor()
         }
 
+        previewContainer.wantsLayer = true
+        previewContainer.layer?.borderColor = NSColor.separatorColor.cgColor
+        previewContainer.layer?.backgroundColor = Themer.shared().mainBackgroundColor().cgColor
         previewPanelTableView.backgroundColor = Themer.shared().mainBackgroundColor()
+    }
+
+    @IBAction private func changeInterfaceLanguage(_ sender: NSPopUpButton) {
+        let languages = InterfaceLanguage.allCases
+        let index = sender.indexOfSelectedItem
+        guard languages.indices.contains(index), languages[index] != .selected else { return }
+        languages[index].save()
     }
 
     @IBAction func timeFormatSelectionChanged(_ sender: NSPopUpButton) {
@@ -198,7 +257,7 @@ class AppearanceViewController: ParentViewController {
         }
 
         updateStatusItem()
-        previewPanelTableView.reloadData()
+        reloadPreview()
     }
 
     private var previousBackgroundColor = NSColor.white
@@ -256,12 +315,18 @@ class AppearanceViewController: ParentViewController {
         }
     }
 
+    @IBAction private func changeOffsetDisplay(_ sender: NSSegmentedControl) {
+        UserDefaults.standard.set(sender.selectedSegment, forKey: UserDefaultKeys.showUTCOffset)
+        refresh(panel: true, floating: true)
+        reloadPreview()
+    }
+
     @IBAction func changeRelativeDayDisplay(_ sender: NSSegmentedControl) {
         Logger.log(object: ["dayPreference": loggingStringForRelativeDisplaySelection(sender.selectedSegment)], for: "RelativeDate")
 
         refresh(panel: true, floating: true)
 
-        previewPanelTableView.reloadData()
+        reloadPreview()
     }
 
     @IBAction func showFutureSlider(_: Any) {
@@ -270,17 +335,7 @@ class AppearanceViewController: ParentViewController {
 
     @IBAction func showSunriseSunset(_ sender: NSSegmentedControl) {
         Logger.log(object: ["Is It Displayed": sender.selectedSegment == 0 ? "YES" : "NO"], for: "Sunrise Sunset")
-        previewPanelTableView.reloadData()
-    }
-
-    @IBAction func changeAppDisplayOptions(_ sender: NSSegmentedControl) {
-        if sender.selectedSegment == 0 {
-            Logger.log(object: ["Selection": "Menubar"], for: "Dock Mode")
-            NSApp.setActivationPolicy(.accessory)
-        } else {
-            Logger.log(object: ["Selection": "Menubar and Dock"], for: "Dock Mode")
-            NSApp.setActivationPolicy(.regular)
-        }
+        reloadPreview()
     }
 
     private func refresh(panel: Bool, floating: Bool) {
@@ -351,7 +406,7 @@ class AppearanceViewController: ParentViewController {
     }
 
     @IBAction func fontSliderChanged(_: Any) {
-        previewPanelTableView.reloadData()
+        reloadPreview()
     }
 
     @IBAction func toggleSync(_ sender: NSSegmentedControl) {
@@ -380,12 +435,13 @@ extension AppearanceViewController: NSTableViewDataSource, NSTableViewDelegate {
 
         cellView.sunriseSetTime.stringValue = operation.formattedSunriseTime(with: 0)
         cellView.sunriseImage.image = currentModel.isSunriseOrSunset ? Themer.shared().sunriseImage() : Themer.shared().sunsetImage()
-        cellView.relativeDate.stringValue = operation.date(with: 0, displayType: .panel)
+        cellView.offsetLabel.stringValue = operation.utcOffset(with: 0)
+        cellView.fullDateText = operation.date(with: 0, displayType: .panel)
         cellView.rowNumber = row
         cellView.customName.stringValue = currentModel.formattedTimezoneLabel()
         cellView.time.stringValue = operation.time(with: 0)
         if let note = currentModel.note, !note.isEmpty {
-            cellView.noteLabel.stringValue = note
+            cellView.noteLabel.stringValue = note.localized()
         } else {
             cellView.noteLabel.stringValue = UserDefaultKeys.emptyString
         }
@@ -405,10 +461,10 @@ extension AppearanceViewController: NSTableViewDataSource, NSTableViewDelegate {
 
             let rowHeight: Int = userFontSize == 4 ? 60 : 65
             if let note = model.note, !note.isEmpty {
-                return CGFloat(rowHeight + userFontSize.intValue + 25)
+                return CGFloat(rowHeight + userFontSize.intValue + 25) + previewDetailHeight
             }
 
-            return CGFloat(rowHeight + (userFontSize.intValue * 2))
+            return CGFloat(rowHeight + (userFontSize.intValue * 2)) + previewDetailHeight
         }
 
         return 0

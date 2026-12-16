@@ -235,7 +235,7 @@ typedef NS_ENUM(NSUInteger, _SRRecorderControlButtonTag)
     [self didChangeValueForKey:@"isRecording"];
 
     [self updateTrackingAreas];
-    [self setToolTip:SRLoc(@"Type shortcut")];
+    [self setToolTip:([[[NSUserDefaults standardUserDefaults] stringForKey:@"ClockerInterfaceLanguage"] hasPrefix:@"zh"] ? @"请输入快捷键" : SRLoc(@"Type shortcut"))];
     NSAccessibilityPostNotification(self, NSAccessibilityTitleChangedNotification);
     return YES;
 }
@@ -381,14 +381,20 @@ typedef NS_ENUM(NSUInteger, _SRRecorderControlButtonTag)
             label = self.stringValue;
 
         if (![label length])
-            label = SRLoc(@"Type shortcut");
+            label = ([[[NSUserDefaults standardUserDefaults] stringForKey:@"ClockerInterfaceLanguage"] hasPrefix:@"zh"] ? @"请输入快捷键" : SRLoc(@"Type shortcut"));
     }
     else
     {
         label = self.stringValue;
 
         if (![label length])
-            label = SRLoc(@"Click to record shortcut");
+            {
+            NSString *language = [[NSUserDefaults standardUserDefaults] stringForKey:@"ClockerInterfaceLanguage"];
+            NSString *preferred = language;
+            if (!language || [language isEqualToString:@"system"])
+                preferred = [[[NSUserDefaults standardUserDefaults] persistentDomainForName:NSGlobalDomain][@"AppleLanguages"] firstObject];
+            label = [preferred hasPrefix:@"zh"] ? @"录制快捷键" : @"Record shortcut";
+        }
     }
 
     return label;
@@ -404,14 +410,20 @@ typedef NS_ENUM(NSUInteger, _SRRecorderControlButtonTag)
         label = [[SRModifierFlagsTransformer sharedPlainTransformer] transformedValue:@(modifierFlags)];
 
         if (![label length])
-            label = SRLoc(@"Type shortcut");
+            label = ([[[NSUserDefaults standardUserDefaults] stringForKey:@"ClockerInterfaceLanguage"] hasPrefix:@"zh"] ? @"请输入快捷键" : SRLoc(@"Type shortcut"));
     }
     else
     {
         label = self.accessibilityStringValue;
 
         if (![label length])
-            label = SRLoc(@"Click to record shortcut");
+            {
+            NSString *language = [[NSUserDefaults standardUserDefaults] stringForKey:@"ClockerInterfaceLanguage"];
+            NSString *preferred = language;
+            if (!language || [language isEqualToString:@"system"])
+                preferred = [[[NSUserDefaults standardUserDefaults] persistentDomainForName:NSGlobalDomain][@"AppleLanguages"] firstObject];
+            label = [preferred hasPrefix:@"zh"] ? @"录制快捷键" : @"Record shortcut";
+        }
     }
 
     return label;

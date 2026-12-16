@@ -4,6 +4,14 @@ import Cocoa
 import CoreLoggerKit
 import CoreModelKit
 
+final class FavouriteCheckboxCell: NSButtonCell {
+    override func draw(withFrame cellFrame: NSRect, in controlView: NSView) {
+        // Align the checkbox glyph with the adjacent text without shifting its hit area.
+        let verticalOffset: CGFloat = controlView.isFlipped ? -4 : 4
+        super.draw(withFrame: cellFrame.offsetBy(dx: 0, dy: verticalOffset), in: controlView)
+    }
+}
+
 struct PreferencesDataSourceConstants {
     static let timezoneNameIdentifier = "formattedAddress"
     static let customLabelIdentifier = "label"
@@ -23,14 +31,68 @@ protocol PreferenceSelectionUpdates: AnyObject {
 class PreferencesDataSource: NSObject {
     private weak var updateDelegate: PreferenceSelectionUpdates?
     private let store: DataStore
+    // A draft permutes saved row indices, so identical locations remain independent.
+    private var snapshot: [Data] = []
+    private var order: [Int] = []
+    var orderDidChange: ((Bool) -> Void)?
+
     var selectedTimezones: [Data] {
-        return store.timezones()
+        order.map { snapshot[$0] }
+    }
+
+    func synchronize(reset: Bool = false) {
+        let latest = store.timezones()
+        guard reset || latest != snapshot else { return }
+        if !reset && latest.starts(with: snapshot) {
+            order.append(contentsOf: snapshot.count..<latest.count)
+        } else if reset || !sameLocations(in: latest) {
+            order = Array(latest.indices)
+        }
+        snapshot = latest
+        orderDidChange?(!order.elementsEqual(snapshot.indices))
+    }
+
+    private func sameLocations(in latest: [Data]) -> Bool {
+        guard latest.count == snapshot.count else { return false }
+        for (old, new) in zip(snapshot, latest) where old != new {
+            guard !snapshot.contains(new),
+                  let before = TimezoneData.customObject(from: old),
+                  let after = TimezoneData.customObject(from: new) else { return false }
+            if before.isSystemTimezone && after.isSystemTimezone { continue }
+            guard before.placeID == after.placeID, before.timezoneID == after.timezoneID,
+                  before.isSystemTimezone == after.isSystemTimezone else { return false }
+        }
+        return true
+    }
+
+    func sort(by precedes: (Data, Data) -> Bool) {
+        synchronize()
+        let saved = snapshot
+        order.sort { precedes(saved[$0], saved[$1]) }
+        orderDidChange?(!order.elementsEqual(snapshot.indices))
+    }
+
+    func applyOrder() {
+        synchronize()
+        guard !order.elementsEqual(snapshot.indices) else { return }
+        store.setTimezones(selectedTimezones)
+        synchronize(reset: true)
+    }
+
+    func remove(rows: IndexSet) {
+        guard !rows.isEmpty, store.timezones() == snapshot, rows.allSatisfy(order.indices.contains) else { return }
+        let removed = IndexSet(rows.map { order[$0] })
+        order = order.filter { !removed.contains($0) }.map { $0 - removed.count(in: 0..<$0) }
+        for index in removed.reversed() { snapshot.remove(at: index) }
+        store.setTimezones(snapshot)
+        orderDidChange?(!order.elementsEqual(snapshot.indices))
     }
 
     init(with store: DataStore, callbackDelegate delegate: PreferenceSelectionUpdates) {
         self.store = store
         updateDelegate = delegate
         super.init()
+        synchronize()
     }
 }
 
@@ -51,14 +113,7 @@ extension PreferencesDataSource: NSTableViewDelegate {
     }
 
     func tableView(_ tableView: NSTableView, acceptDrop info: NSDraggingInfo, row: Int, dropOperation _: NSTableView.DropOperation) -> Bool {
-        var newOrder = selectedTimezones
-
-        var destination = row
-
-        if row == newOrder.count {
-            destination -= 1
-        }
-
+        guard info.draggingSource as? NSTableView === tableView, store.timezones() == snapshot else { return false }
         let pBoard = info.draggingPasteboard
 
         guard let data = pBoard.data(forType: .dragSession) else {
@@ -71,27 +126,23 @@ extension PreferencesDataSource: NSTableViewDelegate {
             return false
         }
 
-        let first = rowIndexes.firstIndex
-        
-        let currentObject = newOrder[first]
-
-        newOrder.remove(at: first)
-
-        newOrder.insert(currentObject, at: destination)
-
-        store.setTimezones(newOrder)
-
+        let moving = rowIndexes as IndexSet
+        guard !moving.isEmpty, moving.allSatisfy(order.indices.contains), (0...order.count).contains(row) else { return false }
+        let entries = moving.map { order[$0] }
+        let destination = row - moving.count(in: 0..<row)
+        for index in moving.reversed() { order.remove(at: index) }
+        order.insert(contentsOf: entries, at: destination)
         tableView.reloadData()
-
-        updateDelegate?.preferenceSelectionDataSourceRefreshMainTableView()
-
-        tableView.deselectRow(tableView.selectedRow)
-
+        tableView.deselectAll(nil)
+        orderDidChange?(!order.elementsEqual(snapshot.indices))
         return true
     }
 
-    func tableView(_: NSTableView, validateDrop _: NSDraggingInfo, proposedRow _: Int, proposedDropOperation _: NSTableView.DropOperation) -> NSDragOperation {
-        return .every
+    func tableView(_ tableView: NSTableView, validateDrop info: NSDraggingInfo,
+                   proposedRow row: Int, proposedDropOperation _: NSTableView.DropOperation) -> NSDragOperation {
+        guard info.draggingSource as? NSTableView === tableView else { return [] }
+        tableView.setDropRow(row, dropOperation: .above)
+        return .move
     }
 
     func tableView(_: NSTableView, didClick tableColumn: NSTableColumn) {
@@ -118,7 +169,7 @@ extension PreferencesDataSource: NSTableViewDataSource {
         }
 
         if tableColumn?.identifier.rawValue == PreferencesDataSourceConstants.customLabelIdentifier {
-            return selectedDataSource?.customLabel ?? "Error"
+            return selectedDataSource?.customLabel ?? ""
         }
 
         if tableColumn?.identifier.rawValue == PreferencesDataSourceConstants.favoriteTimezoneIdentifier {
@@ -141,7 +192,8 @@ extension PreferencesDataSource: NSTableViewDataSource {
     }
 
     func tableView(_: NSTableView, setObjectValue object: Any?, for _: NSTableColumn?, row: Int) {
-        guard !selectedTimezones.isEmpty, let dataObject = TimezoneData.customObject(from: selectedTimezones[row]) else {
+        synchronize()
+        guard order.indices.contains(row), let dataObject = TimezoneData.customObject(from: selectedTimezones[row]) else {
             return
         }
 
@@ -189,9 +241,13 @@ extension PreferencesDataSource: NSTableViewDataSource {
         guard let encodedObject = NSKeyedArchiver.clocker_archive(with: timezone) else {
             return
         }
-        var newDefaults = selectedTimezones
-        newDefaults[index] = encodedObject
-        store.setTimezones(newDefaults)
+        guard store.timezones() == snapshot else {
+            synchronize()
+            updateDelegate?.preferenceSelectionDataSourceRefreshTimezoneTable()
+            return
+        }
+        snapshot[order[index]] = encodedObject
+        store.setTimezones(snapshot)
     }
 
     private func updateMenubarTitles() {

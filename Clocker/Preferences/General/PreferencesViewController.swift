@@ -5,15 +5,44 @@ import CoreLoggerKit
 import CoreModelKit
 import StartupKit
 
+final class LocationSheet: NSPanel {
+    weak var cancelButton: NSButton?
+
+    override func cancelOperation(_ sender: Any?) {
+        cancelButton?.performClick(sender)
+    }
+}
+
+final class LocationSheetButton: NSButton {
+    override func awakeFromNib() {
+        super.awakeFromNib()
+        isBordered = false
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        let shape = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), xRadius: 5, yRadius: 5)
+        (isHighlighted ? NSColor.selectedControlColor : NSColor.controlBackgroundColor).setFill()
+        shape.fill()
+        NSColor.separatorColor.setStroke()
+        shape.stroke()
+        let label = NSAttributedString(string: title, attributes: [
+            .font: NSFont.systemFont(ofSize: 13),
+            .foregroundColor: isEnabled ? NSColor.labelColor : NSColor.disabledControlTextColor,
+        ])
+        let size = label.size()
+        label.draw(at: NSPoint(x: bounds.midX - size.width / 2, y: bounds.midY - size.height / 2))
+    }
+}
+
 struct PreferencesConstants {
-    static let noTimezoneSelectedErrorMessage = NSLocalizedString("No Timezone Selected",
-                                                                  comment: "Message shown when the user taps on Add without selecting a timezone")
-    static let maxTimezonesErrorMessage = NSLocalizedString("Max Timezones Selected",
-                                                            comment: "Max Timezones Error Message")
-    static let maxCharactersAllowed = NSLocalizedString("Max Search Characters",
-                                                        comment: "Max Character Count Allowed Error Message")
-    static let noInternetConnectivityError = "You're offline, maybe?".localized()
-    static let tryAgainMessage = "Try again, maybe?".localized()
+    static var noTimezoneSelectedErrorMessage: String { interfaceLocalizedString("No Timezone Selected",
+                                                                  comment: "Message shown when the user taps on Add without selecting a timezone") }
+    static var maxTimezonesErrorMessage: String { interfaceLocalizedString("Max Timezones Selected",
+                                                            comment: "Max Timezones Error Message") }
+    static var maxCharactersAllowed: String { interfaceLocalizedString("Max Search Characters",
+                                                        comment: "Max Character Count Allowed Error Message") }
+    static var noInternetConnectivityError: String { "You're offline, maybe?".localized() }
+    static var tryAgainMessage: String { "Try again, maybe?".localized() }
     static let offlineErrorMessage = "The Internet connection appears to be offline.".localized()
     static let hotKeyPathIdentifier = "values.globalPing"
 }
@@ -22,7 +51,7 @@ class PreferencesViewController: ParentViewController {
     @IBOutlet private var placeholderLabel: NSTextField!
     @IBOutlet private var timezoneTableView: NSTableView!
     @IBOutlet private var availableTimezoneTableView: NSTableView!
-    @IBOutlet private var timezonePanel: Panelr!
+    @IBOutlet private var timezonePanel: LocationSheet!
     @IBOutlet private var progressIndicator: NSProgressIndicator!
     @IBOutlet private var addButton: NSButton!
     @IBOutlet private var recorderControl: SRRecorderControl!
@@ -67,6 +96,32 @@ class PreferencesViewController: ParentViewController {
     private var themeDidChangeNotification: NSObjectProtocol?
     // Selected Timezones Data Source
     private var selectionsDataSource: PreferencesDataSource!
+    private lazy var applyOrderButton = NSButton(title: "", target: self, action: #selector(applyOrder))
+    private weak var preferencesWindow: NSWindow?
+
+    override func viewDidAppear() {
+        super.viewDidAppear()
+        if let window = view.window, preferencesWindow !== window {
+            preferencesWindow = window
+            NotificationCenter.default.addObserver(self, selector: #selector(discardOrder),
+                                                   name: NSWindow.willCloseNotification, object: window)
+        }
+        build()
+    }
+
+    @objc private func discardOrder() {
+        selectionsDataSource.synchronize(reset: true)
+        timezoneTableView.deselectAll(nil)
+        timezoneTableView.reloadData()
+    }
+
+    @objc private func applyOrder() {
+        guard view.window?.makeFirstResponder(nil) == true else { return }
+        selectionsDataSource.applyOrder()
+        build()
+        refreshMainTable()
+        updateStatusItem()
+    }
     // Search Results Data Source Handler
     private var searchResultsDataSource: SearchDataSource!
     private lazy var startupManager = StartupManager()
@@ -79,7 +134,6 @@ class PreferencesViewController: ParentViewController {
               let dictionary = NSDictionary(contentsOfFile: path),
               let apiKey = dictionary["GeocodingKey"] as? String
         else {
-            assertionFailure("Unable to find the API key")
             return ""
         }
         return apiKey
@@ -89,19 +143,13 @@ class PreferencesViewController: ParentViewController {
         super.viewDidLoad()
         
         NotificationCenter.default.addObserver(self,
-                                               selector: #selector(refreshTimezoneTableView),
+                                               selector: #selector(locationsChanged),
                                                name: NSNotification.Name.customLabelChanged,
                                                object: nil)
         
-        NotificationCenter.default.addObserver(forName: DataStore.didSyncFromExternalSourceNotification,
-                                               object: self,
-                                               queue: OperationQueue.main)
-        { [weak self] _ in
-            if let sSelf = self {
-                sSelf.refreshTimezoneTableView()
-            }
-        }
-        
+        NotificationCenter.default.addObserver(self, selector: #selector(discardOrder),
+                                               name: DataStore.didSyncFromExternalSourceNotification, object: DataStore.shared())
+
         refreshTimezoneTableView()
         
         setup()
@@ -114,9 +162,24 @@ class PreferencesViewController: ParentViewController {
             self.setup()
         }
         
-        searchField.placeholderString = "Enter city, state, country or timezone name"
+        searchField.placeholderString = "Search Field Placeholder".localized()
+        timezonePanel.hidesOnDeactivate = false
+        timezonePanel.initialFirstResponder = searchField
+        timezonePanel.cancelButton = closeButton
         
         selectionsDataSource = PreferencesDataSource(with: DataStore.shared(), callbackDelegate: self)
+        applyOrderButton.isEnabled = false
+        applyOrderButton.bezelStyle = .rounded
+        applyOrderButton.translatesAutoresizingMaskIntoConstraints = false
+        additionalSortOptions.addSubview(applyOrderButton)
+        NSLayoutConstraint.activate([
+            applyOrderButton.trailingAnchor.constraint(equalTo: additionalSortOptions.trailingAnchor, constant: -8),
+            applyOrderButton.centerYAnchor.constraint(equalTo: additionalSortOptions.centerYAnchor),
+            applyOrderButton.leadingAnchor.constraint(greaterThanOrEqualTo: labelSortButton.trailingAnchor, constant: 8),
+        ])
+        selectionsDataSource.orderDidChange = { [weak self] pending in
+            self?.applyOrderButton.isEnabled = pending
+        }
         timezoneTableView.dataSource = selectionsDataSource
         timezoneTableView.delegate = selectionsDataSource
         
@@ -138,20 +201,55 @@ class PreferencesViewController: ParentViewController {
     }
     
     private func setupLocalizedText() {
-        startAtLoginLabel.stringValue = NSLocalizedString("Start at Login",
+        applyOrderButton.title = "Apply Order".localized()
+        applyOrderButton.toolTip = "Apply this order to location cards".localized()
+        addTimezoneButton.toolTip = "Add a timezone".localized()
+        deleteButton.toolTip = "Remove a timezone".localized()
+        let headerTitles = [
+            PreferencesDataSourceConstants.favoriteTimezoneIdentifier: "Favourite",
+            PreferencesDataSourceConstants.timezoneNameIdentifier: "Region / Timezone",
+            PreferencesDataSourceConstants.customLabelIdentifier: "Label",
+        ]
+        for column in timezoneTableView.tableColumns {
+            if let title = headerTitles[column.identifier.rawValue] {
+                column.headerCell.stringValue = title.localized()
+            }
+        }
+        timezoneTableView.headerView?.needsDisplay = true
+        let labelColumn = timezoneTableView.tableColumn(
+            withIdentifier: NSUserInterfaceItemIdentifier(PreferencesDataSourceConstants.customLabelIdentifier)
+        )
+        if let cell = labelColumn?.dataCell as? NSTextFieldCell {
+            let font = cell.font ?? NSFont.systemFont(ofSize: NSFont.systemFontSize)
+            let italicFont = NSFontManager.shared.convert(font, toHaveTrait: .italicFontMask)
+            cell.placeholderAttributedString = NSAttributedString(
+                string: interfaceLocalizedString("Double-click to edit", comment: "Placeholder for an empty timezone label"),
+                attributes: [.obliqueness: 0.2, .font: italicFont, .foregroundColor: NSColor.secondaryLabelColor]
+            )
+        }
+        startAtLoginLabel.stringValue = interfaceLocalizedString("Start at Login",
                                                           comment: "Start at Login")
-        timezoneSortButton.title = NSLocalizedString("Sort by Time Difference",
+        timezoneSortButton.title = interfaceLocalizedString("Sort by Time Difference",
                                                      comment: "Start at Login")
-        timezoneNameSortButton.title = NSLocalizedString("Sort by Name",
+        timezoneNameSortButton.title = interfaceLocalizedString("Sort by Name",
                                                          comment: "Start at Login")
-        labelSortButton.title = NSLocalizedString("Sort by Label",
+        labelSortButton.title = interfaceLocalizedString("Sort by Label",
                                                   comment: "Start at Login")
-        addButton.title = NSLocalizedString("Add Button Title",
+        addButton.title = interfaceLocalizedString("Add Button Title",
                                             comment: "Button to add a location")
-        closeButton.title = NSLocalizedString("Close Button Title",
+        closeButton.title = interfaceLocalizedString("Close Button Title",
                                               comment: "Button to close the panel")
     }
     
+    override func refreshInterfaceLanguage() {
+        setupLocalizedText()
+        recorderControl.needsDisplay = true
+        searchField.placeholderString = "Search Field Placeholder".localized()
+        timezoneTableView.needsDisplay = true
+    }
+
+    @objc private func locationsChanged() { refreshTimezoneTableView() }
+
     @objc func refreshTimezoneTableView(_ shouldSelectNewlyInsertedTimezone: Bool = false) {
         OperationQueue.main.addOperation {
             self.build(shouldSelectNewlyInsertedTimezone)
@@ -181,6 +279,7 @@ class PreferencesViewController: ParentViewController {
     }
     
     private func build(_ shouldSelectLastRow: Bool = false) {
+        selectionsDataSource.synchronize()
         if DataStore.shared().timezones() == [] {
             housekeeping()
             return
@@ -228,8 +327,8 @@ class PreferencesViewController: ParentViewController {
         
         messageLabel.stringValue = UserDefaultKeys.emptyString
         
+        timezoneTableView.columnAutoresizingStyle = .noColumnAutoresizing
         timezoneTableView.registerForDraggedTypes([.dragSession])
-        
         progressIndicator.usesThreadedAnimation = true
         
         setupLocalizedText()
@@ -430,12 +529,20 @@ extension PreferencesViewController {
             
             Logger.info(self.placeholderLabel.placeholderString ?? "")
             
+            if self.geocodingKey.isEmpty {
+                self.searchResultsDataSource.cleanupFilterArray()
+                self.findLocalSearchResultsForTimezones()
+                self.prepareUIForPresentingResults()
+                return
+            }
+
             self.dataTask = NetworkManager.task(with: self.generateSearchURL(),
                                                 completionHandler: { [weak self] response, error in
                 
                 guard let self = self else { return }
                 
                 OperationQueue.main.addOperation {
+                    guard self.searchField.stringValue == searchString else { return }
                     if let errorPresent = error {
                         self.findLocalSearchResultsForTimezones()
                         if self.searchResultsDataSource.timezoneFilteredArray.isEmpty {
@@ -645,7 +752,7 @@ extension PreferencesViewController {
     
     private func setErrorPlaceholders() {
         placeholderLabel.placeholderString = "No timezone found! Try entering an exact name."
-        searchField.placeholderString = NSLocalizedString("Search Field Placeholder",
+        searchField.placeholderString = interfaceLocalizedString("Search Field Placeholder",
                                                           comment: "Search Field Placeholder")
         isActivityInProgress = false
     }
@@ -655,24 +762,32 @@ extension PreferencesViewController {
         reloadSearchResults()
         refreshTimezoneTableView(true)
         refreshMainTable()
-        timezonePanel.close()
+        dismissLocationSheet()
         placeholderLabel.placeholderString = UserDefaultKeys.emptyString
-        searchField.placeholderString = NSLocalizedString("Search Field Placeholder",
+        searchField.placeholderString = interfaceLocalizedString("Search Field Placeholder",
                                                           comment: "Search Field Placeholder")
         availableTimezoneTableView.isHidden = false
         isActivityInProgress = false
     }
     
     @IBAction func addTimeZone(_: NSButton) {
+        guard let parent = view.window, parent.attachedSheet == nil else { return }
         searchResultsDataSource.cleanupFilterArray()
-        view.window?.beginSheet(timezonePanel,
-                                completionHandler: nil)
+        parent.beginSheet(timezonePanel)
+        timezonePanel.makeFirstResponder(searchField)
+    }
+
+    private func dismissLocationSheet() {
+        NSObject.cancelPreviousPerformRequests(withTarget: self, selector: #selector(search), object: nil)
+        dataTask?.cancel()
+        timezonePanel.sheetParent?.endSheet(timezonePanel)
+        addTimezoneButton.state = .off
     }
     
     @IBAction func addToFavorites(_: NSButton) {
         isActivityInProgress = true
         
-        if availableTimezoneTableView.selectedRow == -1 {
+        if !(0..<searchResultsDataSource.resultsCount()).contains(availableTimezoneTableView.selectedRow) {
             timezonePanel.contentView?.makeToast(PreferencesConstants.noTimezoneSelectedErrorMessage)
             isActivityInProgress = false
             return
@@ -756,8 +871,8 @@ extension PreferencesViewController {
         refreshTimezoneTableView(true)
         refreshMainTable()
         
-        timezonePanel.close()
-        searchField.placeholderString = NSLocalizedString("Search Field Placeholder",
+        dismissLocationSheet()
+        searchField.placeholderString = interfaceLocalizedString("Search Field Placeholder",
                                                           comment: "Search Field Placeholder")
         availableTimezoneTableView.isHidden = false
         isActivityInProgress = false
@@ -788,12 +903,12 @@ extension PreferencesViewController {
         searchResultsDataSource.timezoneFilteredArray = []
         searchField.stringValue = UserDefaultKeys.emptyString
         placeholderLabel.placeholderString = UserDefaultKeys.emptyString
-        searchField.placeholderString = NSLocalizedString("Search Field Placeholder",
+        searchField.placeholderString = interfaceLocalizedString("Search Field Placeholder",
                                                           comment: "Search Field Placeholder")
         
         reloadSearchResults()
         
-        timezonePanel.close()
+        dismissLocationSheet()
         isActivityInProgress = false
         addTimezoneButton.state = .off
         
@@ -809,21 +924,8 @@ extension PreferencesViewController {
             return
         }
         
-        if timezoneTableView.selectedRow == -1, selectedTimeZones.count <= timezoneTableView.selectedRow {
-            assertionFailure("Data was unexpectedly nil")
-            return
-        }
-        
-        var newDefaults = selectedTimeZones
-        
-        let objectsToRemove = timezoneTableView.selectedRowIndexes.map { index -> Data in
-            selectedTimeZones[index]
-        }
-        
-        newDefaults = newDefaults.filter { !objectsToRemove.contains($0) }
-        
-        DataStore.shared().setTimezones(newDefaults)
-        
+        selectionsDataSource.remove(rows: timezoneTableView.selectedRowIndexes)
+        timezoneTableView.deselectAll(nil)
         timezoneTableView.reloadData()
         
         refreshTimezoneTableView()
@@ -854,7 +956,10 @@ extension PreferencesViewController {
     
     @IBAction func filterArray(_: Any?) {
         searchResultsDataSource.cleanupFilterArray()
-        
+        searchResultsDataSource.timezoneFilteredArray = []
+        NSObject.cancelPreviousPerformRequests(withTarget: self, selector: #selector(search), object: nil)
+        dataTask?.cancel()
+
         if searchField.stringValue.count > 50 {
             isActivityInProgress = false
             reloadSearchResults()
@@ -863,8 +968,12 @@ extension PreferencesViewController {
         }
         
         if searchField.stringValue.isEmpty == false {
-            dataTask?.cancel()
-            NSObject.cancelPreviousPerformRequests(withTarget: self)
+            if geocodingKey.isEmpty {
+                findLocalSearchResultsForTimezones()
+                availableTimezoneTableView.isHidden = false
+                prepareUIForPresentingResults()
+                return
+            }
             perform(#selector(search), with: nil, afterDelay: 0.5)
         } else {
             resetSearchView()
@@ -887,7 +996,7 @@ extension PreferencesViewController {
     }
     
     @IBAction func sortByTime(_ sender: NSButton) {
-        let sortedByTime = selectedTimeZones.sorted { obj1, obj2 -> Bool in
+        selectionsDataSource.sort { obj1, obj2 -> Bool in
             
             let system = NSTimeZone.system
             
@@ -911,13 +1020,12 @@ extension PreferencesViewController {
         
         arePlacesSortedInAscendingTimezoneOrder.toggle()
         
-        DataStore.shared().setTimezones(sortedByTime)
         
         updateAfterSorting()
     }
     
     @IBAction func sortByLabel(_ sender: NSButton) {
-        let sortedLabels = selectedTimeZones.sorted { obj1, obj2 -> Bool in
+        selectionsDataSource.sort { obj1, obj2 -> Bool in
             
             guard let object1 = TimezoneData.customObject(from: obj1),
                   let object2 = TimezoneData.customObject(from: obj2)
@@ -926,7 +1034,7 @@ extension PreferencesViewController {
                 return false
             }
             
-            return isLabelOptionSelected ? object1.customLabel! > object2.customLabel! : object1.customLabel! < object2.customLabel!
+            return isLabelOptionSelected ? (object1.customLabel ?? "") > (object2.customLabel ?? "") : (object1.customLabel ?? "") < (object2.customLabel ?? "")
         }
         
         sender.image = isLabelOptionSelected ?
@@ -935,13 +1043,12 @@ extension PreferencesViewController {
         
         isLabelOptionSelected.toggle()
         
-        DataStore.shared().setTimezones(sortedLabels)
         
         updateAfterSorting()
     }
     
     @IBAction func sortByFormattedAddress(_ sender: NSButton) {
-        let sortedByAddress = selectedTimeZones.sorted { obj1, obj2 -> Bool in
+        selectionsDataSource.sort { obj1, obj2 -> Bool in
             
             guard let object1 = TimezoneData.customObject(from: obj1),
                   let object2 = TimezoneData.customObject(from: obj2)
@@ -950,23 +1057,20 @@ extension PreferencesViewController {
                 return false
             }
             
-            return isTimezoneNameSortOptionSelected ? object1.formattedAddress! > object2.formattedAddress! : object1.formattedAddress! < object2.formattedAddress!
+            return isTimezoneNameSortOptionSelected ? (object1.formattedAddress ?? "") > (object2.formattedAddress ?? "") : (object1.formattedAddress ?? "") < (object2.formattedAddress ?? "")
         }
         
         sender.image = isTimezoneNameSortOptionSelected ? NSImage(named: NSImage.Name("NSDescendingSortIndicator"))! : NSImage(named: NSImage.Name("NSAscendingSortIndicator"))!
         
         isTimezoneNameSortOptionSelected.toggle()
         
-        DataStore.shared().setTimezones(sortedByAddress)
         
         updateAfterSorting()
     }
     
     private func updateAfterSorting() {
-        let newDefaults = selectedTimeZones
-        DataStore.shared().setTimezones(newDefaults)
-        refreshTimezoneTableView()
-        refreshMainTable()
+        timezoneTableView.deselectAll(nil)
+        timezoneTableView.reloadData()
     }
 }
 
@@ -1010,7 +1114,7 @@ extension PreferencesViewController: PreferenceSelectionUpdates {
             return
         }
         
-        let sortedTimezones = selectedTimeZones.sorted { obj1, obj2 -> Bool in
+        selectionsDataSource.sort { obj1, obj2 -> Bool in
             
             guard let object1 = TimezoneData.customObject(from: obj1),
                   let object2 = TimezoneData.customObject(from: obj2)
@@ -1021,12 +1125,12 @@ extension PreferencesViewController: PreferenceSelectionUpdates {
             
             if tableColumn.identifier.rawValue == "formattedAddress" {
                 return arePlacesSortedInAscendingOrder ?
-                object1.formattedAddress! > object2.formattedAddress! :
-                object1.formattedAddress! < object2.formattedAddress!
+                (object1.formattedAddress ?? "") > (object2.formattedAddress ?? "") :
+                (object1.formattedAddress ?? "") < (object2.formattedAddress ?? "")
             } else {
                 return arePlacesSortedInAscendingOrder ?
-                object1.customLabel! > object2.customLabel! :
-                object1.customLabel! < object2.customLabel!
+                (object1.customLabel ?? "") > (object2.customLabel ?? "") :
+                (object1.customLabel ?? "") < (object2.customLabel ?? "")
             }
         }
         
@@ -1038,7 +1142,6 @@ extension PreferencesViewController: PreferenceSelectionUpdates {
         
         arePlacesSortedInAscendingOrder.toggle()
         
-        DataStore.shared().setTimezones(sortedTimezones)
         
         updateAfterSorting()
     }

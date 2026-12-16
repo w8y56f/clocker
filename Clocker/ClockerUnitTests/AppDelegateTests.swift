@@ -22,11 +22,10 @@ class AppDelegateTests: XCTestCase {
         XCTAssertEqual(items.first?.title, "Toggle Panel")
         XCTAssertEqual(items[1].title, "Settings")
         XCTAssertEqual(items[1].keyEquivalent, ",")
-        XCTAssertEqual(items[2].title, "Hide from Dock")
+        XCTAssertEqual(items.count, 2)
 
         // Test selections
         XCTAssertEqual(items.first?.action, #selector(AppDelegate.togglePanel(_:)))
-        XCTAssertEqual(items[2].action, #selector(AppDelegate.hideFromDock))
 
         items.forEach { menuItem in
             XCTAssertTrue(menuItem.isEnabled)
@@ -69,17 +68,80 @@ class AppDelegateTests: XCTestCase {
         XCTAssertNotNil(closedFloatingWindow)
     }
 
-    func testActivationPolicy() {
+    func testDockIconFollowsSettingsWindow() {
         let subject = NSApplication.shared.delegate as? AppDelegate
-        let previousOption = UserDefaults.standard.integer(forKey: UserDefaultKeys.appDisplayOptions)
-        if previousOption == 0 {
-            XCTAssertEqual(NSApp.activationPolicy(), .accessory)
-        } else {
-            XCTAssertEqual(NSApp.activationPolicy(), .regular)
+        XCTAssertEqual(NSApp.activationPolicy(), .accessory)
+
+        subject?.openPreferencesWindow()
+        let settings = NSApp.windows.first { $0.windowController is OneWindowController }
+        XCTAssertEqual(settings?.isVisible, true)
+        XCTAssertEqual(NSApp.activationPolicy(), .regular)
+
+        settings?.performClose(nil)
+        XCTAssertEqual(NSApp.activationPolicy(), .accessory)
+    }
+
+    func testSettingsWindowKeepsItsSizeAcrossTabs() throws {
+        let delegate = try XCTUnwrap(NSApp.delegate as? AppDelegate)
+        let originalLanguage = InterfaceLanguage.selected
+        defer { originalLanguage.save() }
+
+        delegate.openPreferencesWindow()
+        let window = try XCTUnwrap(NSApp.windows.first { $0.windowController is OneWindowController })
+        let tabs = try XCTUnwrap(window.contentViewController as? CenteredTabViewController)
+        let originalTab = tabs.selectedTabViewItemIndex
+        defer {
+            tabs.selectedTabViewItemIndex = originalTab
+            window.performClose(nil)
         }
 
-        subject?.hideFromDock()
-        XCTAssertEqual(NSApp.activationPolicy(), .accessory)
+        func settle() {
+            window.contentView?.layoutSubtreeIfNeeded()
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.35))
+            window.contentView?.layoutSubtreeIfNeeded()
+        }
+
+        settle()
+        let expected = window.frame.size
+
+        func checkSize(_ context: String) {
+            XCTAssertEqual(window.frame.size, expected, context)
+            XCTAssertEqual(window.contentView?.bounds.size, NSSize(width: 635, height: 556), context)
+        }
+
+        for language in [InterfaceLanguage.english, .simplifiedChinese] {
+            language.save()
+            for index in [0, 1, 2, 3, 4, 1, 0] {
+                tabs.selectedTabViewItemIndex = index
+                checkSize("\(language.rawValue) tab \(index) immediately")
+                settle()
+                checkSize("\(language.rawValue) tab \(index) after layout")
+
+                if let appearance = tabs.tabViewItems[index].viewController as? AppearanceViewController {
+                    for subpage in [1, 0] {
+                        appearance.appearanceTab.selectTabViewItem(at: subpage)
+                        settle()
+                        checkSize("\(language.rawValue) Appearance subpage \(subpage)")
+                        let controls: [NSView]
+                        if subpage == 0 {
+                            controls = [appearance.timeFormat, try XCTUnwrap(appearance.previewPanelTableView.enclosingScrollView)]
+                        } else {
+                            controls = [appearance.syncSegementedControl]
+                        }
+                        for control in controls {
+                            XCTAssertFalse(control.isHiddenOrHasHiddenAncestor)
+                            XCTAssertFalse(control.visibleRect.isEmpty)
+                            XCTAssertTrue(control.visibleRect.contains(control.bounds))
+                        }
+                    }
+                }
+            }
+
+            window.performClose(nil)
+            delegate.openPreferencesWindow()
+            settle()
+            checkSize("\(language.rawValue) after reopening")
+        }
     }
 
     func testMenubarInvalidationToIcon() {

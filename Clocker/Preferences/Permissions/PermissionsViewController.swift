@@ -46,24 +46,30 @@ class PermissionsViewController: ParentViewController {
         }
     }
 
+    override func refreshInterfaceLanguage() {
+        super.refreshInterfaceLanguage()
+        setupLocalizedText()
+        setupButtons()
+    }
+
     private func setup() {
         setupButtons()
     }
 
     private func setupLocalizedText() {
-        headerLabel.stringValue = NSLocalizedString("Permissions", comment: "Permissions Tab Titles")
+        headerLabel.stringValue = interfaceLocalizedString("Permissions", comment: "Permissions Tab Titles")
 
-        reminderHeaderLabel.stringValue = NSLocalizedString("Reminders Access",
+        reminderHeaderLabel.stringValue = interfaceLocalizedString("Reminders Access",
                                                             comment: "Reminders Permission Title")
-        reminderDetailLabel.stringValue = NSLocalizedString("Reminders Detail",
+        reminderDetailLabel.stringValue = interfaceLocalizedString("Reminders Detail",
                                                             comment: "Reminders Detail Text")
 
-        calendarHeaderLabel.stringValue = NSLocalizedString("Calendar Access",
+        calendarHeaderLabel.stringValue = interfaceLocalizedString("Calendar Access",
                                                             comment: "Calendar Permission Title")
-        calendarDetailLabel.stringValue = NSLocalizedString("Calendar Detail",
+        calendarDetailLabel.stringValue = interfaceLocalizedString("Calendar Detail",
                                                             comment: "Calendar Detail Text")
 
-        privacyLabel.stringValue = NSLocalizedString("Privacy Text",
+        privacyLabel.stringValue = interfaceLocalizedString("Privacy Text",
                                                      comment: "Text explaining options can be changed in the future through System Preferences")
         [calendarHeaderLabel, calendarDetailLabel, privacyLabel, reminderDetailLabel, reminderHeaderLabel, headerLabel].forEach { $0?.textColor = Themer.shared().mainTextColor()
         }
@@ -84,26 +90,26 @@ class PermissionsViewController: ParentViewController {
          } */
 
         if EventCenter.sharedCenter().calendarAccessGranted() {
-            calendarButton.title = NSLocalizedString("Granted Button Text",
+            calendarButton.title = interfaceLocalizedString("Granted Button Text",
                                                      comment: "Granted Button Text")
         } else if EventCenter.sharedCenter().calendarAccessDenied() {
-            calendarButton.title = NSLocalizedString("Denied Button Text",
+            calendarButton.title = interfaceLocalizedString("Denied Button Text",
                                                      comment: "Denied Button Text")
         } else if EventCenter.sharedCenter().calendarAccessNotDetermined() {
-            calendarButton.title = NSLocalizedString("Grant Button Text",
+            calendarButton.title = interfaceLocalizedString("Grant Button Text",
                                                      comment: "Grant Button Text")
         } else {
             calendarButton.title = "Unexpected".localized()
         }
 
         if EventCenter.sharedCenter().reminderAccessGranted() {
-            remindersButton.title = NSLocalizedString("Granted Button Text",
+            remindersButton.title = interfaceLocalizedString("Granted Button Text",
                                                       comment: "Granted Button Text")
         } else if EventCenter.sharedCenter().reminderAccessDenied() {
-            remindersButton.title = NSLocalizedString("Denied Button Text",
+            remindersButton.title = interfaceLocalizedString("Denied Button Text",
                                                       comment: "Denied Button Text")
         } else if EventCenter.sharedCenter().reminderAccessNotDetermined() {
-            remindersButton.title = NSLocalizedString("Grant Button Text",
+            remindersButton.title = interfaceLocalizedString("Grant Button Text",
                                                       comment: "Grant Button Text")
         } else {
             remindersButton.title = "Unexpected".localized()
@@ -144,7 +150,7 @@ class PermissionsViewController: ParentViewController {
                         self.view.window?.orderBack(nil)
                         NSApp.activate(ignoringOtherApps: true)
 
-                        self.calendarButton.title = NSLocalizedString("Granted Button Text",
+                        self.calendarButton.title = interfaceLocalizedString("Granted Button Text",
                                                                       comment: "Granted Button Text")
 
                         // Used to update CalendarViewController's view
@@ -156,10 +162,10 @@ class PermissionsViewController: ParentViewController {
                 }
             })
         } else if eventCenter.calendarAccessGranted() {
-            calendarButton.title = NSLocalizedString("Granted Button Text",
+            calendarButton.title = interfaceLocalizedString("Granted Button Text",
                                                      comment: "Granted Button Text")
         } else {
-            calendarButton.title = NSLocalizedString("Denied Button Text",
+            calendarButton.title = interfaceLocalizedString("Denied Button Text",
                                                      comment: "Denied Button Text")
         }
     }
@@ -181,7 +187,7 @@ class PermissionsViewController: ParentViewController {
                         self.view.window?.orderBack(nil)
                         NSApp.activate(ignoringOtherApps: true)
 
-                        self.remindersButton.title = NSLocalizedString("Granted Button Text",
+                        self.remindersButton.title = interfaceLocalizedString("Granted Button Text",
                                                                        comment: "Granted Button Text")
                     }
                 } else {
@@ -189,10 +195,10 @@ class PermissionsViewController: ParentViewController {
                 }
             })
         } else if eventCenter.reminderAccessGranted() {
-            remindersButton.title = NSLocalizedString("Granted Button Text",
+            remindersButton.title = interfaceLocalizedString("Granted Button Text",
                                                       comment: "Granted Button Text")
         } else {
-            remindersButton.title = NSLocalizedString("Denied Button Text",
+            remindersButton.title = interfaceLocalizedString("Denied Button Text",
                                                       comment: "Denied Button Text")
         }
     }

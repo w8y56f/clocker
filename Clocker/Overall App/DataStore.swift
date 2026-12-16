@@ -3,6 +3,7 @@
 import Cocoa
 import CoreLoggerKit
 import CoreModelKit
+import WidgetKit
 
 enum ViewType {
     case futureSlider
@@ -12,7 +13,6 @@ enum ViewType {
     case showMeetingInMenubar
     case showAllDayEventsInMenubar
     case showAppInForeground
-    case appDisplayOptions
     case dateInMenubar
     case placeInMenubar
     case dayInMenubar
@@ -21,8 +21,9 @@ enum ViewType {
 }
 
 class DataStore: NSObject {
-    private static var sharedStore = DataStore(with: UserDefaults.standard)
+    private static let sharedStore = DataStore(with: UserDefaults.standard, publishesWidgetLocations: true)
     private var userDefaults: UserDefaults!
+    private let publishesWidgetLocations: Bool
     private var ubiquitousStore: NSUbiquitousKeyValueStore?
     private var cachedTimezones: [Data]
     private var cachedMenubarTimezones: [Data]
@@ -36,7 +37,8 @@ class DataStore: NSObject {
         return sharedStore
     }
 
-    init(with defaults: UserDefaults) {
+    init(with defaults: UserDefaults, publishesWidgetLocations: Bool = false) {
+        self.publishesWidgetLocations = publishesWidgetLocations
         cachedTimezones = (defaults.object(forKey: UserDefaultKeys.defaultPreferenceKey) as? [Data]) ?? []
         cachedMenubarTimezones = cachedTimezones.filter {
             let customTimezone = TimezoneData.customObject(from: $0)
@@ -86,10 +88,33 @@ class DataStore: NSObject {
             Logger.info("Syncing local timezones with data from the ☁️. ☁️ last update timestamp is recent")
             userDefaults.set(cloudTimezones, forKey: UserDefaultKeys.defaultPreferenceKey)
             userDefaults.set(Date(), forKey: UserDefaultKeys.userDefaultsLastUpdateKey)
+            updateCachedTimezones(cloudTimezones ?? [])
             NotificationCenter.default.post(name: DataStore.didSyncFromExternalSourceNotification,
                                             object: self)
             return
         }
+    }
+
+    func updateSystemTimezone(to identifier: String) -> [TimezoneData] {
+        var archives = timezones()
+        var items: [TimezoneData] = []
+        var changed = false
+        for index in archives.indices {
+            guard let model = TimezoneData.customObject(from: archives[index]) else { continue }
+            items.append(model)
+            guard model.isSystemTimezone,
+                  model.timezoneID != identifier || model.formattedAddress != identifier else { continue }
+            model.timezoneID = identifier
+            model.formattedAddress = identifier
+            model.setLabel(identifier)
+            if let updated = NSKeyedArchiver.clocker_archive(with: model) {
+                archives[index] = updated
+                changed = true
+            }
+        }
+        // Both panels receive the notification. The second refresh must preserve the first drag snapshot.
+        if changed { setTimezones(archives) }
+        return items
     }
 
     func timezones() -> [Data] {
@@ -99,14 +124,41 @@ class DataStore: NSObject {
     func setTimezones(_ timezones: [Data]?) {
         userDefaults.set(timezones, forKey: UserDefaultKeys.defaultPreferenceKey)
         userDefaults.set(Date(), forKey: UserDefaultKeys.userDefaultsLastUpdateKey)
-        cachedTimezones = timezones ?? []
+        updateCachedTimezones(timezones ?? [])
+        // iCloud sync
+        ubiquitousStore?.set(timezones, forKey: UserDefaultKeys.defaultPreferenceKey)
+        ubiquitousStore?.set(Date(), forKey: UserDefaultKeys.ubiquitousStoreLastUpdateKey)
+    }
+
+    private func updateCachedTimezones(_ timezones: [Data]) {
+        cachedTimezones = timezones
         cachedMenubarTimezones = cachedTimezones.filter {
             let customTimezone = TimezoneData.customObject(from: $0)
             return customTimezone?.isFavourite == 1
         }
-        // iCloud sync
-        ubiquitousStore?.set(timezones, forKey: UserDefaultKeys.defaultPreferenceKey)
-        ubiquitousStore?.set(Date(), forKey: UserDefaultKeys.ubiquitousStoreLastUpdateKey)
+        if publishesWidgetLocations {
+            publishWidgetLocations(from: timezones)
+        }
+    }
+
+    private func publishWidgetLocations(from timezones: [Data]) {
+        let locations = timezones.compactMap { archive -> WidgetLocation? in
+            guard let location = TimezoneData.customObject(from: archive) else { return nil }
+            let zone = location.timezone()
+            let identifier = location.isSystemTimezone ? nil : zone
+            let existingLabel = location.formattedTimezoneLabel()
+            let label = location.customLabel?.isEmpty != false && existingLabel == zone
+                ? (zone.split(separator: "/").last.map(String.init) ?? zone).replacingOccurrences(of: "_", with: " ")
+                : existingLabel
+            return WidgetLocation(label: label, timeZoneIdentifier: identifier)
+        }
+        do {
+            if try WidgetLocations.write(locations) {
+                WidgetCenter.shared.reloadTimelines(ofKind: WidgetLocations.kind)
+            }
+        } catch {
+            Logger.info("Unable to update Clocker widget locations: \(error)")
+        }
     }
 
     func menubarTimezones() -> [Data]? {
@@ -196,8 +248,6 @@ class DataStore: NSObject {
             return shouldDisplayHelper(UserDefaultKeys.showPlaceInMenu)
         case .dayInMenubar:
             return shouldDisplayNonObjectHelper(UserDefaultKeys.showDayInMenu)
-        case .appDisplayOptions:
-            return shouldDisplayHelper(UserDefaultKeys.appDisplayOptions)
         case .menubarCompactMode:
             guard let value = retrieve(key: UserDefaultKeys.menubarCompactMode) as? Int else {
                 return false

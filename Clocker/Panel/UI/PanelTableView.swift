@@ -8,6 +8,9 @@ protocol PanelTableViewDelegate: NSTableViewDelegate {
 }
 
 class PanelTableView: NSTableView {
+    static let locationDragType = NSPasteboard.PasteboardType("com.clocker.panel-location")
+    private(set) var locationDrag: (sourceRow: Int, order: [Data])?
+
     weak var panelDelegate: PanelTableViewDelegate?
     private var enableHover: Bool = false
     private var trackingArea: NSTrackingArea?
@@ -17,6 +20,34 @@ class PanelTableView: NSTableView {
         super.awakeFromNib()
         enableHover = true
         usesAutomaticRowHeights = true
+        registerForDraggedTypes([Self.locationDragType])
+        setDraggingSourceOperationMask(.move, forLocal: true)
+        setDraggingSourceOperationMask([], forLocal: false)
+    }
+
+    func beginLocationDrag(from cell: TimezoneCellView, event: NSEvent) -> Bool {
+        let sourceRow = row(for: cell)
+        guard let source = dataSource as? TimezoneDataSource,
+              let order = source.locationOrderForDragging(row: sourceRow),
+              let bitmap = cell.bitmapImageRepForCachingDisplay(in: cell.bounds) else { return false }
+
+        let pasteboardItem = NSPasteboardItem()
+        pasteboardItem.setString(String(sourceRow), forType: Self.locationDragType)
+
+        cell.cacheDisplay(in: cell.bounds, to: bitmap)
+        let image = NSImage(size: cell.bounds.size)
+        image.addRepresentation(bitmap)
+        let preview = NSImage(size: image.size, flipped: false) { rect in
+            image.draw(in: rect, from: .zero, operation: .sourceOver, fraction: 0.55)
+            return true
+        }
+        let item = NSDraggingItem(pasteboardWriter: pasteboardItem)
+        item.setDraggingFrame(convert(cell.bounds, from: cell), contents: preview)
+
+        locationDrag = (sourceRow, order)
+        let session = beginDraggingSession(with: [item], event: event, source: self)
+        session.animatesToStartingPositionsOnCancelOrFail = true
+        return true
     }
 
     override func updateTrackingAreas() {

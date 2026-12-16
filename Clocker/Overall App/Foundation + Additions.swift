@@ -15,7 +15,6 @@ extension NSPasteboard.PasteboardType {
 }
 
 extension NSNib.Name {
-    static let floatingWindowIdentifier = NSNib.Name("FloatingWindow")
     static let notesPopover = NSNib.Name("NotesPopover")
     static let panel = NSNib.Name("Panel")
     static let permissions = NSNib.Name("Permissions")

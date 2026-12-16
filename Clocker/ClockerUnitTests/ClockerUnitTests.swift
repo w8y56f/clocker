@@ -6,6 +6,67 @@ import CoreModelKit
 import XCTest
 
 class ClockerUnitTests: XCTestCase {
+    @MainActor
+    func testPreferencesOrderDraft() throws {
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = DataStore(with: defaults)
+        let first = try XCTUnwrap(NSKeyedArchiver.clocker_archive(with: TimezoneData(with: california)))
+        let second = try XCTUnwrap(NSKeyedArchiver.clocker_archive(with: TimezoneData(with: mumbai)))
+        store.setTimezones([first, first, second])
+        let delegate = PreferencesViewController(nibName: nil, bundle: nil)
+        let source = PreferencesDataSource(with: store, callbackDelegate: delegate)
+        var pending = false
+        source.orderDidChange = { pending = $0 }
+        source.sort { $0 == second && $1 == first }
+        XCTAssertTrue(pending)
+        XCTAssertEqual(store.timezones(), [first, first, second])
+        XCTAssertEqual(source.selectedTimezones, [second, first, first])
+        source.remove(rows: IndexSet(integer: 1))
+        XCTAssertEqual(store.timezones(), [first, second])
+        let edited = try XCTUnwrap(TimezoneData.customObject(from: second))
+        edited.setLabel("Updated")
+        let updated = try XCTUnwrap(NSKeyedArchiver.clocker_archive(with: edited))
+        store.setTimezones([first, updated])
+        source.applyOrder()
+        XCTAssertFalse(pending)
+        XCTAssertEqual(store.timezones(), [updated, first])
+        source.sort { $0 == first && $1 == updated }
+        source.synchronize(reset: true)
+        XCTAssertFalse(pending)
+        XCTAssertEqual(source.selectedTimezones, [updated, first])
+        source.sort { $0 == first && $1 == updated }
+        store.setTimezones([first, updated])
+        source.synchronize()
+        XCTAssertFalse(pending)
+        XCTAssertEqual(source.selectedTimezones, [first, updated])
+    }
+
+    func testOpenPanelsCanReorderAfterSystemTimezoneChanges() throws {
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = DataStore(with: defaults)
+        let home = TimezoneData()
+        home.timezoneID = "Asia/Singapore"
+        home.isSystemTimezone = true
+        let other = TimezoneData(with: california)
+        store.setTimezones(try [home, other].map { try XCTUnwrap(NSKeyedArchiver.clocker_archive(with: $0)) })
+        let panels = (0..<2).map { _ in TimezoneDataSource(items: [home, other], store: store) }
+        let original = try XCTUnwrap(panels[0].locationOrderForDragging(row: 1))
+        for panel in panels { panel.setItems(items: store.updateSystemTimezone(to: "Asia/Shanghai")) }
+        for panel in panels {
+            let current = try XCTUnwrap(panel.locationOrderForDragging(row: 1))
+            XCTAssertNotEqual(current, original)
+            XCTAssertEqual(current[1], original[1])
+            XCTAssertEqual(TimezoneData.customObject(from: current[0])?.timezoneID, "Asia/Shanghai")
+        }
+        let order = try XCTUnwrap(panels[0].locationOrderForDragging(row: 1))
+        store.setTimezones([order[1], order[0]])
+        XCTAssertEqual(TimezoneData.customObject(from: store.timezones()[1])?.timezoneID, "Asia/Shanghai")
+    }
+
     private let california = ["customLabel": "Test",
                               "formattedAddress": "San Francisco",
                               "place_id": "TestIdentifier",

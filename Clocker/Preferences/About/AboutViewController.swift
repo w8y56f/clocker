@@ -1,7 +1,8 @@
 // Copyright © 2015–2026 Adrak Studio LLC
 
 import Cocoa
-import CoreLoggerKit
+import Sparkle
+import SwiftUI
 
 struct AboutUsConstants {
     static let AboutUsNibIdentifier = "CLAboutWindows"
@@ -12,154 +13,235 @@ struct AboutUsConstants {
     static let AppStoreLink = "macappstore://itunes.apple.com/us/app/clocker/id1056643111?action=write-review"
     static let AppStoreUpdateLink = "macappstore://itunes.apple.com/us/app/clocker/id1056643111"
     static let CrowdInLocalizationLink = "https://crwd.in/clocker"
-    static let FAQsLink = "https://abhishekbanthia.com/clocker/faq"
 }
 
 class AboutViewController: ParentViewController {
-    @IBOutlet var quickCommentAction: PointingHandCursorButton!
-    @IBOutlet var privateFeedback: PointingHandCursorButton!
-    @IBOutlet var supportClocker: PointingHandCursorButton!
-    @IBOutlet var openSourceButton: PointingHandCursorButton!
-    @IBOutlet var versionField: NSTextField!
+    @IBOutlet private var versionField: NSTextField!
+    @IBOutlet private var revisionField: NSTextField!
+    @IBOutlet private var revisionHeight: NSLayoutConstraint!
+    @IBOutlet private var poweredByField: NSTextField!
+    @IBOutlet private var upstreamButton: PointingHandCursorButton!
 
-    private var themeDidChangeNotification: NSObjectProtocol?
-    private var feedbackWindow: AppFeedbackWindowController?
+    private lazy var checkButton = NSButton(title: "", target: self, action: #selector(checkForUpdates))
+    private lazy var automaticCheck = NSButton(checkboxWithTitle: "", target: self, action: #selector(toggleAutomaticChecks))
+    private var availability: NSKeyValueObservation?
 
     override func viewDidLoad() {
         super.viewDidLoad()
 
-        privateFeedback.setAccessibilityIdentifier("ClockerPrivateFeedback")
-
-        let appDisplayName = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") ?? "Clocker"
-        let shortVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") ?? "N/A"
-        let longVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") ?? "N/A"
-
+        let bundle = Bundle.main
+        let appDisplayName = bundle.object(forInfoDictionaryKey: "CFBundleDisplayName") ?? "Clocker"
+        let shortVersion = bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") ?? "N/A"
+        let longVersion = bundle.object(forInfoDictionaryKey: "CFBundleVersion") ?? "N/A"
         versionField.stringValue = "\(appDisplayName) \(shortVersion) (\(longVersion))"
 
-        setup()
+        let revision = bundle.url(forResource: "ClockerBuildRevision", withExtension: "txt")
+            .flatMap { try? String(contentsOf: $0, encoding: .utf8) }?
+            .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        revisionField.stringValue = revision.isEmpty ? "" : "(\(revision))"
+        revisionField.isHidden = revision.isEmpty
+        if revision.isEmpty {
+            revisionHeight.constant = 0
+        }
 
-        themeDidChangeNotification = NotificationCenter.default.addObserver(forName: .themeDidChangeNotification, object: nil, queue: OperationQueue.main) { _ in
-            self.setup()
+        setupUpdateControls()
+        updateTheme()
+        NotificationCenter.default.addObserver(self, selector: #selector(updateTheme),
+                                               name: .themeDidChangeNotification, object: nil)
+    }
+
+    private func setupUpdateControls() {
+        let updates = ClockerUpdates.shared
+        guard updates.isSupported else { return }
+        let controls = NSStackView(views: [checkButton, automaticCheck])
+        controls.orientation = .vertical
+        controls.alignment = .centerX
+        controls.spacing = 8
+        controls.translatesAutoresizingMaskIntoConstraints = false
+        checkButton.bezelStyle = .rounded
+        checkButton.setAccessibilityIdentifier("CheckForUpdates")
+        view.addSubview(controls)
+        NSLayoutConstraint.activate([
+            controls.topAnchor.constraint(equalTo: upstreamButton.bottomAnchor, constant: 16),
+            controls.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+        ])
+        refreshInterfaceLanguage()
+        availability = updates.updater.observe(\.canCheckForUpdates, options: [.initial, .new]) { [weak self] _, change in
+            let enabled = change.newValue ?? false
+            DispatchQueue.main.async { self?.checkButton.isEnabled = enabled || updates.startupError != nil }
         }
     }
 
-    deinit {
-        if let themeDidChangeNotif = themeDidChangeNotification {
-            NotificationCenter.default.removeObserver(themeDidChangeNotif)
-        }
+    override func viewWillAppear() {
+        super.viewWillAppear()
+        automaticCheck.state = ClockerUpdates.shared.automaticallyChecks ? .on : .off
     }
 
-    private func underlineTextForActionButton() {
-        let rangesInOrder = [NSRange(location: 3, length: 16),
-                             NSRange(location: 7, length: privateFeedback.attributedTitle.length - 7),
-                             NSRange(location: 27, length: 33),
-                             NSRange(location: 42, length: 14)]
-
-        let buttonsInOrder = [quickCommentAction,
-                              privateFeedback,
-                              supportClocker,
-                              openSourceButton]
-
-        let localizedKeys = ["1. @clocker_support on Twitter for quick comments",
-                             "2. For Private Feedback",
-                             "You can support Clocker by leaving a review on the App Store! :)",
-                             "Help localize Clocker in your language by clicking here!"]
-
-        zip(buttonsInOrder, localizedKeys).forEach { arg in
-            let (button, title) = arg
-            button?.title = title
-        }
-
-        zip(rangesInOrder, buttonsInOrder).forEach { arg in
-            let (range, button) = arg
-            setUnderline(for: button, range: range)
-        }
+    override func refreshInterfaceLanguage() {
+        super.refreshInterfaceLanguage()
+        checkButton.title = "Check Now".localized()
+        automaticCheck.title = "Automatically Check for Updates".localized()
     }
 
-    private func setUnderline(for button: PointingHandCursorButton?, range: NSRange) {
-        guard let underlinedButton = button else { return }
-
-        let mutableParaghStyle = NSMutableParagraphStyle()
-        mutableParaghStyle.alignment = .center
-
-        let originalText = NSMutableAttributedString(string: underlinedButton.title)
-        originalText.addAttribute(NSAttributedString.Key.underlineStyle,
-                                  value: NSNumber(value: Int8(NSUnderlineStyle.single.rawValue)),
-                                  range: range)
-        originalText.addAttribute(NSAttributedString.Key.foregroundColor,
-                                  value: Themer.shared().mainTextColor(),
-                                  range: NSRange(location: 0, length: underlinedButton.attributedTitle.string.count))
-        originalText.addAttribute(NSAttributedString.Key.font,
-                                  value: (button?.font)!,
-                                  range: NSRange(location: 0, length: underlinedButton.attributedTitle.string.count))
-        originalText.addAttribute(NSAttributedString.Key.paragraphStyle,
-                                  value: mutableParaghStyle,
-                                  range: NSRange(location: 0, length: underlinedButton.attributedTitle.string.count))
-        underlinedButton.attributedTitle = originalText
+    @objc private func checkForUpdates() {
+        ClockerUpdates.shared.check()
     }
 
-    @IBAction func openMyTwitter(_: Any) {
-        guard let twitterURL = URL(string: AboutUsConstants.TwitterLink),
-              let countryCode = Locale.autoupdatingCurrent.region?.identifier else { return }
-
-        NSWorkspace.shared.open(twitterURL)
-
-        // Log this
-        let custom: [String: Any] = ["Country": countryCode]
-        Logger.log(object: custom, for: "Opened Twitter")
+    @objc private func toggleAutomaticChecks() {
+        ClockerUpdates.shared.setAutomaticallyChecks(automaticCheck.state == .on)
     }
 
-    @IBAction func viewSource(_: Any) {
-        guard let sourceURL = URL(string: AboutUsConstants.AppStoreLink),
-              let countryCode = Locale.autoupdatingCurrent.region?.identifier else { return }
-
-        NSWorkspace.shared.open(sourceURL)
-
-        // Log this
-        let custom: [String: Any] = ["Country": countryCode]
-        Logger.log(object: custom, for: "Open App Store to Review")
+    @IBAction private func openUpstream(_: NSButton) {
+        guard let url = URL(string: "https://github.com/n0shake/clocker") else { return }
+        NSWorkspace.shared.open(url)
     }
 
-    @IBAction func reportIssue(_: Any) {
-        feedbackWindow = AppFeedbackWindowController.sharedWindow
-        feedbackWindow?.appFeedbackWindowDelegate = self
-        feedbackWindow?.showWindow(nil)
-        NSApp.activate(ignoringOtherApps: true)
-        view.window?.orderOut(nil)
+    @objc private func updateTheme() {
+        let foreground = Themer.shared().mainTextColor()
+        versionField.textColor = foreground
+        revisionField.textColor = foreground.withAlphaComponent(0.65)
+        poweredByField.textColor = foreground
 
-        if let countryCode = Locale.autoupdatingCurrent.region?.identifier {
-            let custom: [String: Any] = ["Country": countryCode]
-            Logger.log(object: custom, for: "Report Issue Opened")
-        }
-    }
-
-    @IBAction func openGitHub(_: Any) {
-        guard let localizationURL = URL(string: AboutUsConstants.CrowdInLocalizationLink),
-              let languageCode = Locale.preferredLanguages.first else { return }
-
-        NSWorkspace.shared.open(localizationURL)
-
-        // Log this
-        let custom: [String: Any] = ["Language": languageCode]
-        Logger.log(object: custom, for: "Opened Localization Link")
-    }
-
-    @IBOutlet var feedbackLabel: NSTextField!
-
-    private func setup() {
-        feedbackLabel.stringValue = "Feedback is always welcome:".localized()
-        feedbackLabel.textColor = Themer.shared().mainTextColor()
-        versionField.textColor = Themer.shared().mainTextColor()
-        underlineTextForActionButton()
+        let title = NSMutableAttributedString(string: "Forked from Clocker by Abhishek Banthia",
+                                              attributes: [.foregroundColor: foreground,
+                                                           .font: NSFont.systemFont(ofSize: 13)])
+        let linkRange = (title.string as NSString).range(of: "Clocker by Abhishek Banthia")
+        title.addAttribute(.underlineStyle, value: NSUnderlineStyle.single.rawValue, range: linkRange)
+        upstreamButton.attributedTitle = title
     }
 }
 
-extension AboutViewController: AppFeedbackWindowControllerDelegate {
-    func appFeedbackWindowWillClose() {
-        feedbackWindow = nil
+@MainActor
+final class ClockerUpdates: ObservableObject {
+    static let shared = ClockerUpdates()
+    @Published private(set) var automaticallyChecks = true
+
+    private let driver: UpdateUserDriver
+    let updater: SPUUpdater
+    private(set) var startupError: Error?
+
+    private init() {
+        let driver = UpdateUserDriver(hostBundle: .main, delegate: nil)
+        self.driver = driver
+        updater = SPUUpdater(hostBundle: .main, applicationBundle: .main, userDriver: driver, delegate: nil)
+        // Sparkle owns the preference and its scheduling, including the last check date.
+        automaticallyChecks = updater.automaticallyChecksForUpdates
     }
 
-    func appFeedbackWindoEntryPoint() -> String {
-        return "about_view_controller"
+    var isSupported: Bool {
+        let receipt = Bundle.main.bundleURL.appendingPathComponent("Contents/_MASReceipt/receipt")
+        return !FileManager.default.fileExists(atPath: receipt.path)
+    }
+
+    func start() {
+        guard isSupported else { return }
+        do {
+            try updater.start()
+        } catch {
+            startupError = error
+        }
+    }
+
+    func setAutomaticallyChecks(_ enabled: Bool) {
+        updater.automaticallyChecksForUpdates = enabled
+        automaticallyChecks = updater.automaticallyChecksForUpdates
+    }
+
+    func check() {
+        if let startupError {
+            let alert = NSAlert()
+            alert.messageText = "Could Not Check for Updates".localized()
+            alert.informativeText = startupError.localizedDescription
+            NSApp.activate(ignoringOtherApps: true)
+            alert.runModal()
+        } else {
+            updater.checkForUpdates()
+        }
+    }
+}
+
+@MainActor
+private final class UpdateUserDriver: SPUStandardUserDriver {
+    private var offer: NSPanel?
+
+    override func showUpdateFound(with appcastItem: SUAppcastItem, state: SPUUserUpdateState,
+                                  reply: @escaping (SPUUserUpdateChoice) -> Void) {
+        // Let Sparkle handle informational releases and updates that are already staged.
+        guard state.stage == .notDownloaded, !appcastItem.isInformationOnlyUpdate else {
+            super.showUpdateFound(with: appcastItem, state: state, reply: reply)
+            return
+        }
+        super.dismissUpdateInstallation()
+        let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 460, height: 310),
+                            styleMask: [.titled], backing: .buffered, defer: false)
+        panel.title = String(format: "Version %@ Is Available".localized(), appcastItem.displayVersionString)
+        panel.isReleasedWhenClosed = false
+        panel.contentView = NSHostingView(rootView: UpdateOffer(
+            notes: appcastItem.itemDescription,
+            finish: { [weak self] choice, stopAutomaticChecks in
+                if stopAutomaticChecks {
+                    ClockerUpdates.shared.setAutomaticallyChecks(false)
+                }
+                self?.closeOffer()
+                reply(choice)
+            }
+        ))
+        offer = panel
+        panel.center()
+        showUpdateInFocus()
+    }
+
+    override func showUpdateInFocus() {
+        if let offer {
+            NSApp.activate(ignoringOtherApps: true)
+            offer.makeKeyAndOrderFront(nil)
+        } else {
+            super.showUpdateInFocus()
+        }
+    }
+
+    override func dismissUpdateInstallation() {
+        closeOffer()
+        super.dismissUpdateInstallation()
+    }
+
+    private func closeOffer() {
+        offer?.close()
+        offer = nil
+    }
+}
+
+private struct UpdateOffer: View {
+    @ObservedObject private var updates = ClockerUpdates.shared
+    @State private var stopAutomaticChecks = false
+    let notes: String?
+    let finish: (SPUUserUpdateChoice, Bool) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            ScrollView {
+                Text(notes ?? "No release notes were provided.".localized())
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            Toggle("Stop Checking for Updates Automatically".localized(), isOn: Binding(
+                get: { stopAutomaticChecks || !updates.automaticallyChecks },
+                set: { stopAutomaticChecks = $0 }
+            ))
+            .disabled(!updates.automaticallyChecks)
+            Text("You can turn automatic update checks back on in About.".localized())
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            HStack {
+                Button("Skip This Version".localized()) { finish(.skip, stopAutomaticChecks) }
+                Spacer()
+                Button("Later".localized()) { finish(.dismiss, stopAutomaticChecks) }
+                    .keyboardShortcut(.cancelAction)
+                Button("Download and Install".localized()) { finish(.install, stopAutomaticChecks) }
+                    .keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(20)
+        .frame(width: 460, height: 310)
     }
 }

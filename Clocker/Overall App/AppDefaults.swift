@@ -24,6 +24,7 @@ class AppDefaults {
         return [UserDefaultKeys.themeKey: 0,
                 UserDefaultKeys.displayFutureSliderKey: 0,
                 UserDefaultKeys.selectedTimeZoneFormatKey: 0, // 12-hour format
+                UserDefaultKeys.showUTCOffset: 0, // Yes is the first segment.
                 UserDefaultKeys.relativeDateKey: 0,
                 UserDefaultKeys.showDayInMenu: 0,
                 UserDefaultKeys.showDateInMenu: 1,
@@ -38,7 +39,6 @@ class AppDefaults {
                 UserDefaultKeys.showMeetingInMenubar: 0,
                 UserDefaultKeys.truncateTextLength: 30,
                 UserDefaultKeys.selectedCalendars: calendars,
-                UserDefaultKeys.appDisplayOptions: 0,
                 UserDefaultKeys.menubarCompactMode: 1]
     }
 }

@@ -10,6 +10,8 @@ open class AppDelegate: NSObject, NSApplicationDelegate {
     private lazy var floatingWindow = FloatingWindowController.shared()
     internal lazy var panelController = PanelController(windowNibName: .panel)
     private var statusBarHandler: StatusItemHandler!
+    private lazy var settingsWindowController = NSStoryboard(name: "Preferences", bundle: nil)
+        .instantiateInitialController() as? OneWindowController
     
     // TODO: Replace iVersion with this!
 //    private let versionUpdateHandler: VersionUpdateHandler = VersionUpdateHandler(with: DataStore.shared())
@@ -38,6 +40,7 @@ open class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     public func applicationDidFinishLaunching(_: Notification) {
+        ClockerUpdates.shared.start()
         AppDefaults.initialize(with: DataStore.shared(), defaults: UserDefaults.standard)
 
         // Check if we can show the onboarding flow!
@@ -53,18 +56,18 @@ open class AppDelegate: NSObject, NSApplicationDelegate {
     }
   
     public func applicationWillFinishLaunching(_: Notification) {
+        InterfaceLanguage.migrateLegacyLanguageOverride()
         iVersion.sharedInstance().useAllAvailableLanguages = true
         iVersion.sharedInstance().verboseLogging = false
     }
 
     public func applicationDockMenu(_: NSApplication) -> NSMenu? {
-        let menu = NSMenu(title: "Quick Access")
+        let menu = NSMenu(title: "Quick Access".localized())
 
-        let toggleMenuItem = NSMenuItem(title: "Toggle Panel", action: #selector(AppDelegate.togglePanel(_:)), keyEquivalent: "")
-        let openPreferences = NSMenuItem(title: "Settings", action: #selector(AppDelegate.openPreferencesWindow), keyEquivalent: ",")
-        let hideFromDockMenuItem = NSMenuItem(title: "Hide from Dock", action: #selector(AppDelegate.hideFromDock), keyEquivalent: "")
+        let toggleMenuItem = NSMenuItem(title: "Toggle Panel".localized(), action: #selector(AppDelegate.togglePanel(_:)), keyEquivalent: "")
+        let openPreferences = NSMenuItem(title: "Settings".localized(), action: #selector(AppDelegate.openPreferencesWindow), keyEquivalent: ",")
 
-        [toggleMenuItem, openPreferences, hideFromDockMenuItem].forEach {
+        [toggleMenuItem, openPreferences].forEach {
             $0.isEnabled = true
             menu.addItem($0)
         }
@@ -72,20 +75,22 @@ open class AppDelegate: NSObject, NSApplicationDelegate {
         return menu
     }
 
-    @objc private func openPreferencesWindow() {
-        let displayMode = DataStore.shared().shouldDisplay(.showAppInForeground)
-
-        if displayMode {
-            let floatingWindow = FloatingWindowController.shared()
-            floatingWindow.openPreferences(NSButton())
-        } else {
-            panelController.openPreferences(NSButton())
-        }
+    @objc func openPreferencesWindow() {
+        settingsWindowController?.openGeneralPane()
     }
 
-    @objc func hideFromDock() {
-        UserDefaults.standard.set(0, forKey: UserDefaultKeys.appDisplayOptions)
-        NSApp.setActivationPolicy(.accessory)
+    func openSettingsPermissions() {
+        settingsWindowController?.openPermissionsPane()
+    }
+
+    public func applicationShouldHandleReopen(_: NSApplication, hasVisibleWindows _: Bool) -> Bool {
+        guard let controller = settingsWindowController,
+              controller.isWindowLoaded,
+              let window = controller.window,
+              window.isVisible || window.isMiniaturized else { return true }
+
+        controller.showWindow(nil)
+        return false
     }
 
     private var controller: OnboardingController?
@@ -129,25 +134,13 @@ open class AppDelegate: NSObject, NSApplicationDelegate {
 
         let defaults = UserDefaults.standard
 
-        setActivationPolicy()
+        NSApp.setActivationPolicy(.accessory)
 
         // Set the display mode default as panel!
         if let displayMode = defaults.object(forKey: UserDefaultKeys.showAppInForeground) as? NSNumber, displayMode.intValue == 1 {
             showFloatingWindow()
         } else if let displayMode = defaults.object(forKey: UserDefaultKeys.showAppInForeground) as? Int, displayMode == 1 {
             showFloatingWindow()
-        }
-    }
-
-    // Should we have a dock icon or just stay in the menubar?
-    private func setActivationPolicy() {
-        let defaults = UserDefaults.standard
-
-        let currentActivationPolicy = NSRunningApplication.current.activationPolicy
-        let activationPolicy: NSApplication.ActivationPolicy = defaults.integer(forKey: UserDefaultKeys.appDisplayOptions) == 0 ? .accessory : .regular
-
-        if currentActivationPolicy != activationPolicy {
-            NSApp.setActivationPolicy(activationPolicy)
         }
     }
 
@@ -177,7 +170,6 @@ open class AppDelegate: NSObject, NSApplicationDelegate {
 
     @IBAction func ping(_ sender: NSButton) {
         if let statusItemButton = statusBarHandler.statusItem.button {
-            statusItemButton.state = statusItemButton.state == .on ? .off : .on
             togglePanel(statusItemButton)
         }
     }
@@ -234,6 +226,13 @@ open class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.terminate(nil)
     }
 
+    func handleStatusItemClick(_ sender: NSStatusBarButton) {
+        togglePanel(sender)
+        if DataStore.shared().shouldDisplay(.showAppInForeground) {
+            floatingWindow.shakeForAttention()
+        }
+    }
+
     @IBAction open func togglePanel(_ sender: NSButton) {
         Logger.info("Toggle Panel called with sender state \(sender.state.rawValue)")
         let displayMode = UserDefaults.standard.integer(forKey: UserDefaultKeys.showAppInForeground)
@@ -242,8 +241,21 @@ open class AppDelegate: NSObject, NSApplicationDelegate {
             // No need to call NSApp.activate here since `showFloatingWindow` takes care of this
             showFloatingWindow()
         } else {
-            panelController.showWindow(nil)
-            panelController.setActivePanel(newValue: sender.state == .on)
+            let isStatusItem = sender === statusBarHandler.statusItem.button
+            if isStatusItem, panelController.isPinned, panelController.window?.isVisible == true {
+                sender.state = .on
+                NSApp.activate(ignoringOtherApps: true)
+                panelController.window?.makeKeyAndOrderFront(nil)
+                return
+            }
+            let shouldOpen = isStatusItem ? !panelController.hasActivePanel : sender.state == .on
+            if isStatusItem {
+                sender.state = shouldOpen ? .on : .off
+            }
+            if shouldOpen {
+                panelController.showWindow(nil)
+            }
+            panelController.setActivePanel(newValue: shouldOpen)
             NSApp.activate(ignoringOtherApps: true)
         }
     }

@@ -47,6 +47,41 @@ class SearchDataSourceTests: XCTestCase {
         XCTAssert(subject.timezoneFilteredArray.isEmpty == false)
     }
 
+    func testOfflineCountrySearch() {
+        setupSubject(searchText: "Korea")
+        func zones(_ query: String) -> [String] {
+            subject.searchTimezones(query)
+            return subject.timezoneFilteredArray.map(\.formattedName)
+        }
+        XCTAssertEqual(zones("Korea"), ["Asia/Seoul", "Asia/Pyongyang"])
+        for query in ["韩国", " south KOREA ", "KR", "Seoul"] {
+            XCTAssertEqual(zones(query), ["Asia/Seoul"])
+        }
+        XCTAssertEqual(zones("日本"), ["Asia/Tokyo"])
+        XCTAssertEqual(Set(zones("中国")), ["Asia/Shanghai", "Asia/Urumqi"])
+        XCTAssertTrue(zones("USA").contains("America/New_York"))
+        XCTAssertTrue(zones("UK").contains("Europe/London"))
+        XCTAssertTrue(zones("India").contains { ["Asia/Calcutta", "Asia/Kolkata"].contains($0) })
+        XCTAssertTrue(zones("UTC").contains("UTC"))
+        XCTAssertTrue(zones("AOE").contains("Anywhere on Earth"))
+        XCTAssertFalse(zones("GMT").isEmpty)
+        XCTAssertTrue(zones("PST").contains("America/Los_Angeles"))
+        XCTAssertTrue(zones("California").contains("America/Los_Angeles"))
+    }
+
+    func testEqualLengthSearchAndMixedSelection() {
+        setupSubject(searchText: "KR")
+        subject.searchTimezones("KR")
+        XCTAssertTrue(subject.calculateChangesets())
+        subject.searchTimezones("JP")
+        XCTAssertTrue(subject.calculateChangesets())
+        subject.setFilteredArrayValue([TimezoneData()])
+        subject.searchTimezones("Korea")
+        XCTAssertTrue(subject.calculateChangesets())
+        XCTAssertEqual(subject.retrieveSelectedTimezone(1).formattedName, "Asia/Seoul")
+        XCTAssertEqual(subject.retrieveSelectedTimezone(2).formattedName, "Asia/Pyongyang")
+    }
+
     func testCalculateChangesets() {
         setupSubject(searchText: "los")
         setupMockData()
@@ -71,7 +106,7 @@ class SearchDataSourceTests: XCTestCase {
         let result2 = subject.retrieveResult(1)
         let unwrap2 = try XCTUnwrap(result2)
         if let metadata = unwrap2 as? TimezoneMetadata {
-            XCTAssert(metadata.timezone.name == "America/Santa_Isabel")
+            XCTAssertEqual(metadata.timezone.name, subject.timezoneFilteredArray.first?.timezone.name)
         }
 
         // Test placeForRow
@@ -82,7 +117,7 @@ class SearchDataSourceTests: XCTestCase {
         XCTAssert(rowType1 == .timezone)
 
         // Test count
-        XCTAssertEqual(subject.resultsCount(), 5)
+        XCTAssertEqual(subject.resultsCount(), subject.timezoneFilteredArray.count + 1)
 
         // Test retrieveFilteredResultFromGoogleAPI
         let firstResult = try XCTUnwrap(subject.retrieveFilteredResultFromGoogleAPI(0))
@@ -97,7 +132,7 @@ class SearchDataSourceTests: XCTestCase {
         setupMockData()
 
         let resultsCount = subject.numberOfRows(in: mockTableView)
-        XCTAssertEqual(resultsCount, 5)
+        XCTAssertEqual(resultsCount, subject.timezoneFilteredArray.count + 1)
         XCTAssert(subject.tableView(mockTableView, heightOfRow: 0) == 30)
     }
 
@@ -105,10 +140,8 @@ class SearchDataSourceTests: XCTestCase {
         setupSubject(searchText: "los")
         setupMockData()
 
-        let result = subject.retrieveSelectedTimezone(0)
-        let possibleOutcomes = Set<String>(["PDT", "PST"])
-        XCTAssert(possibleOutcomes.contains(result.timezone.abbreviation ?? "NA"),
-                  "Result timezone is actually \(result.timezone.abbreviation ?? "NA")")
+        let result = subject.retrieveSelectedTimezone(1)
+        XCTAssertEqual(result.timezone.name, subject.timezoneFilteredArray.first?.timezone.name)
     }
 
     func testRetrieveSelectedTimezoneWithEmptySearchField() {

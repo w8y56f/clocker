@@ -55,6 +55,11 @@ protocol StatusItemViewConforming {
 ///
 
 class StatusContainerView: NSView {
+    override func hitTest(_: NSPoint) -> NSView? {
+        // The status button handles clicks over the compact clock display.
+        return nil
+    }
+
     private var previousX: Int = 0
     private let store: DataStore
     private lazy var paragraphStyle: NSMutableParagraphStyle = {

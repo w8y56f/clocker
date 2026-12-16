@@ -7,11 +7,13 @@ class TimezoneDataSource: NSObject {
     var timezones: [TimezoneData] = []
     var sliderValue: Int = 0
     var dataStore: DataStore
+    private var savedOrder: [Data]
     
     init(items: [TimezoneData], store: DataStore) {
         sliderValue = 0
         timezones = Array(items)
         dataStore = store
+        savedOrder = store.timezones()
         super.init()
     }
 }
@@ -23,6 +25,15 @@ extension TimezoneDataSource {
     
     func setItems(items: [TimezoneData]) {
         timezones = items
+        savedOrder = dataStore.timezones()
+    }
+
+    func locationOrderForDragging(row: Int) -> [Data]? {
+        guard savedOrder.count > 1,
+              savedOrder.indices.contains(row),
+              timezones.count == savedOrder.count,
+              dataStore.timezones() == savedOrder else { return nil }
+        return savedOrder
     }
 }
 
@@ -59,7 +70,8 @@ extension TimezoneDataSource: NSTableViewDataSource, NSTableViewDelegate {
         cellView.sunriseSetTime.stringValue = operation.formattedSunriseTime(with: sliderValue)
         cellView.sunriseImage.image = currentModel.isSunriseOrSunset ? Themer.shared().sunriseImage() : Themer.shared().sunsetImage()
         cellView.sunriseImage.contentTintColor = currentModel.isSunriseOrSunset ? NSColor.systemYellow : NSColor.systemOrange
-        cellView.relativeDate.stringValue = operation.date(with: sliderValue, displayType: .panel)
+        cellView.offsetLabel.stringValue = operation.utcOffset(with: sliderValue)
+        cellView.fullDateText = operation.date(with: sliderValue, displayType: .panel)
         cellView.rowNumber = row
         cellView.customName.stringValue = currentModel.formattedTimezoneLabel()
         cellView.time.stringValue = operation.time(with: sliderValue)
@@ -84,6 +96,54 @@ extension TimezoneDataSource: NSTableViewDataSource, NSTableViewDelegate {
         return cellView
     }
     
+    func tableView(_ tableView: NSTableView, validateDrop info: NSDraggingInfo,
+                   proposedRow row: Int, proposedDropOperation operation: NSTableView.DropOperation) -> NSDragOperation {
+        guard let drag = locationDrag(in: tableView, info: info),
+              (0...drag.order.count).contains(row) else { return [] }
+
+        var insertionRow = row
+        if operation == .on, row < drag.order.count {
+            let point = tableView.convert(info.draggingLocation, from: nil)
+            let midpoint = tableView.rect(ofRow: row).midY
+            let isBelowMidpoint = tableView.isFlipped ? point.y > midpoint : point.y < midpoint
+            if isBelowMidpoint {
+                insertionRow += 1
+            }
+        }
+        guard insertionRow != drag.sourceRow, insertionRow != drag.sourceRow + 1 else { return [] }
+        tableView.setDropRow(insertionRow, dropOperation: .above)
+        return .move
+    }
+
+    func tableView(_ tableView: NSTableView, acceptDrop info: NSDraggingInfo,
+                   row: Int, dropOperation: NSTableView.DropOperation) -> Bool {
+        guard dropOperation == .above,
+              let drag = locationDrag(in: tableView, info: info),
+              (0...drag.order.count).contains(row),
+              row != drag.sourceRow, row != drag.sourceRow + 1 else { return false }
+
+        let destination = row > drag.sourceRow ? row - 1 : row
+        var newOrder = drag.order
+        let archive = newOrder.remove(at: drag.sourceRow)
+        newOrder.insert(archive, at: destination)
+        let location = timezones.remove(at: drag.sourceRow)
+        timezones.insert(location, at: destination)
+        dataStore.setTimezones(newOrder)
+        savedOrder = newOrder
+        tableView.reloadData()
+        NotificationCenter.default.post(name: .customLabelChanged, object: nil)
+        return true
+    }
+
+    private func locationDrag(in tableView: NSTableView, info: NSDraggingInfo) -> (sourceRow: Int, order: [Data])? {
+        guard let table = tableView as? PanelTableView,
+              info.draggingSource as? PanelTableView === table,
+              let drag = table.locationDrag,
+              info.draggingPasteboard.string(forType: PanelTableView.locationDragType) == String(drag.sourceRow),
+              locationOrderForDragging(row: drag.sourceRow) == drag.order else { return nil }
+        return drag
+    }
+
     func tableView(_ tableView: NSTableView, rowActionsForRow row: Int, edge: NSTableView.RowActionEdge) -> [NSTableViewRowAction] {
         guard !timezones.isEmpty else {
             return []
@@ -93,7 +153,7 @@ extension TimezoneDataSource: NSTableViewDataSource, NSTableViewDelegate {
         
         if edge == .trailing {
             let swipeToDelete = NSTableViewRowAction(style: .destructive,
-                                                     title: "Delete",
+                                                     title: "Delete".localized(),
                                                      handler: { _, row in
                 
                 if self.timezones[row].isSystemTimezone {
@@ -167,28 +227,12 @@ extension TimezoneDataSource: PanelTableViewDelegate {
                 }
                 
                 rowCellView.extraOptions.alphaValue = (rowIndex == row) ? 1 : 0.5
-                if rowIndex == row, let hoverString = hoverStringForSelectedRow(row: row), sliderValue == 0 {
-                    rowCellView.relativeDate.stringValue = hoverString
-                }
+
             }
         }
     }
     
-    private func hoverStringForSelectedRow(row: Int) -> String? {
-        let currentModel = timezones[row]
-        if let timezone = TimeZone(identifier: currentModel.timezone()) {
-            let offSet = Double(timezone.secondsFromGMT()) / 3600
-            let localizedName = timezone.localizedName(for: .shortDaylightSaving, locale: Locale.autoupdatingCurrent) ?? "Error"
-            if offSet == 0.0 {
-                return "\(localizedName)"
-            } else {
-                let offSetSign = offSet > 0 ? "+" : UserDefaultKeys.emptyString
-                let offsetString = "UTC\(offSetSign)\(offSet)"
-                return "\(localizedName) (\(offsetString))"
-            }
-        }
-        return nil
-    }
+
 }
 
 extension TimezoneCellView {

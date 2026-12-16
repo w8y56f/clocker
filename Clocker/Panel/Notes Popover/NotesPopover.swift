@@ -19,6 +19,11 @@ class NotesPopover: NSViewController {
 
     weak var popover: NSPopover?
 
+    @IBOutlet private var heading: NSTextField!
+    @IBOutlet private var remindLabel: NSTextField!
+    @IBOutlet private var alertLabel: NSTextField!
+    @IBOutlet private var formatLabel: NSTextField!
+    @IBOutlet private var noteLabel: NSTextField!
     @IBOutlet var customLabel: NSTextField!
 
     @IBOutlet var reminderPicker: NSDatePicker!
@@ -64,6 +69,30 @@ class NotesPopover: NSViewController {
                                                name: NSNotification.Name.themeDidChange,
                                                object: nil)
 
+        alertPopupButton.removeAllItems()
+
+        // Set Accessibility Identifiers for UI tests
+        customLabel.setAccessibilityIdentifier("CustomLabel")
+        saveButton.setAccessibilityIdentifier("SaveButton")
+        notesTextView.setAccessibilityIdentifier("NotesTextView")
+        setReminderCheckbox.setAccessibilityIdentifier("ReminderCheckbox")
+        alertPopupButton.setAccessibilityIdentifier("RemindersAlertPopup")
+        reminderView.setAccessibilityIdentifier("RemindersView")
+
+        if #available(OSX 11.0, *) {
+            alertPopupButton.controlSize = .large
+        }
+    }
+
+    private func localizeControls() {
+        heading.stringValue = "CUSTOMIZE".localized()
+        remindLabel.stringValue = "remind me".localized()
+        setReminderCheckbox.title = "at a specific time".localized()
+        alertLabel.stringValue = "Alert".localized()
+        formatLabel.stringValue = "Timezone Format".localized()
+        noteLabel.stringValue = "Note".localized()
+        saveButton.title = "Save".localized()
+        remindersButton.title = "View Reminders".localized()
         let titles = [
             "None",
             "At time of the event",
@@ -72,14 +101,15 @@ class NotesPopover: NSViewController {
             "15 minutes before",
             "30 minutes before",
             "1 hour before",
-            "2 hour before",
+            "2 hours before",
             "1 day before",
             "2 days before",
         ]
 
+        let selectedAlert = alertPopupButton.indexOfSelectedItem
         alertPopupButton.removeAllItems()
-        alertPopupButton.addItems(withTitles: titles)
-        alertPopupButton.selectItem(at: 1)
+        alertPopupButton.addItems(withTitles: titles.map { $0.localized() })
+        alertPopupButton.selectItem(at: selectedAlert >= 0 ? selectedAlert : 1)
 
         // Set up time control
         let supportedTimeFormats = ["Respect Global Preference",
@@ -96,7 +126,7 @@ class NotesPopover: NSViewController {
                                     "hh:mm:ss (07:08:09)",
                                     "Epoch Time"]
         timeFormatControl.removeAllItems()
-        timeFormatControl.addItems(withTitles: supportedTimeFormats)
+        timeFormatControl.addItems(withTitles: supportedTimeFormats.map { $0.localized() })
 
         timeFormatControl.item(at: 3)?.isEnabled = false
         timeFormatControl.item(at: 6)?.isEnabled = false
@@ -104,21 +134,12 @@ class NotesPopover: NSViewController {
         timeFormatControl.autoenablesItems = false
         timeFormatControl.selectItem(at: convertOverrideFormatToPopupControlSelection())
 
-        // Set Accessibility Identifiers for UI tests
-        customLabel.setAccessibilityIdentifier("CustomLabel")
-        saveButton.setAccessibilityIdentifier("SaveButton")
-        notesTextView.setAccessibilityIdentifier("NotesTextView")
-        setReminderCheckbox.setAccessibilityIdentifier("ReminderCheckbox")
-        alertPopupButton.setAccessibilityIdentifier("RemindersAlertPopup")
-        reminderView.setAccessibilityIdentifier("RemindersView")
-
-        if #available(OSX 11.0, *) {
-            alertPopupButton.controlSize = .large
-        }
+        themeChanged()
     }
 
     override func viewWillAppear() {
         super.viewWillAppear()
+        localizeControls()
         scriptExecutionIndicator.stopAnimation(nil)
         updateContent()
     }

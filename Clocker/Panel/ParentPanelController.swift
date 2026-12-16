@@ -39,11 +39,8 @@ class ParentPanelController: NSWindowController {
     
     private var notePopover: NotesPopover?
     
-    private lazy var oneWindow: OneWindowController? = {
-        let preferencesStoryboard = NSStoryboard(name: "Preferences", bundle: nil)
-        return preferencesStoryboard.instantiateInitialController() as? OneWindowController
-    }()
-    
+    @IBOutlet var backgroundView: BackgroundPanelView!
+    @IBOutlet var panelContentTopInset: NSLayoutConstraint!
     @IBOutlet var mainTableView: PanelTableView!
     
     @IBOutlet var stackView: NSStackView!
@@ -65,6 +62,7 @@ class ParentPanelController: NSWindowController {
     @IBOutlet var preferencesButton: NSButton!
     
     @IBOutlet var pinButton: NSButton!
+    @IBOutlet var keepOnTopButton: NSButton!
     
     @IBOutlet var roundedDateView: NSView!
     
@@ -73,6 +71,8 @@ class ParentPanelController: NSWindowController {
     public var closestQuarterTimeRepresentation: Date?
     @IBOutlet var modernSlider: NSCollectionView!
     @IBOutlet var modernSliderLabel: NSTextField!
+    @IBOutlet var scrollerPastLabel: NSTextField!
+    @IBOutlet var scrollerFutureLabel: NSTextField!
     @IBOutlet var modernContainerView: ModernSliderContainerView!
     @IBOutlet var goBackwardsButton: NSButton!
     @IBOutlet var goForwardButton: NSButton!
@@ -100,25 +100,13 @@ class ParentPanelController: NSWindowController {
     }
     
     private func setupObservers() {
-        futureSliderObserver = UserDefaults.standard.observe(\.displayFutureSlider, options: [.new]) { _, change in
-            if let changedValue = change.newValue {
-                if changedValue == 0 {
-                    if self.modernContainerView != nil {
-                        self.modernContainerView.isHidden = false
-                    }
-                } else if changedValue == 1 {
-                    if self.modernContainerView != nil {
-                        self.modernContainerView.isHidden = true
-                    }
-                    
-                } else {
-                    if self.modernContainerView != nil {
-                        self.modernContainerView.isHidden = true
-                    }
-                }
-            }
+        futureSliderObserver = UserDefaults.standard.observe(\.displayFutureSlider, options: [.new]) { _, _ in
+            self.updateTimeScrollerVisibility()
+            self.centerTimeScroller()
+            self.updateTableContent()
+            self.setScrollViewConstraint()
         }
-        
+
         userFontSizeSelectionObserver = UserDefaults.standard.observe(\.userFontSize, options: [.new]) { _, change in
             if let newFontSize = change.newValue {
                 Logger.log(object: ["FontSize": newFontSize], for: "User Font Size Preference")
@@ -132,6 +120,7 @@ class ParentPanelController: NSWindowController {
                 self.adjustFutureSliderBasedOnPreferences()
                 if self.modernSlider != nil {
                     self.modernSlider.reloadData()
+                    self.centerTimeScroller()
                 }
             }
         }
@@ -156,17 +145,17 @@ class ParentPanelController: NSWindowController {
         sharingButton.image = sharedThemer.sharingImage()
         sharingButton.alternateImage = sharedThemer.sharingImageAlternate()
         
+        keepOnTopButton.setButtonType(.pushOnPushOff)
+        keepOnTopButton.isEnabled = self is PanelController
+        keepOnTopButton.wantsLayer = true
+        keepOnTopButton.layer?.cornerRadius = 6
+
         // Setup KVO observers for user default changes
         setupObservers()
         
         updateReviewViewFontColor()
         
-        // Set the background color of the bottom buttons view to something different to indicate we're not in a release candidate
 #if DEBUG
-        stackView.arrangedSubviews.last?.layer?.backgroundColor = NSColor(deviceRed: 255.0 / 255.0,
-                                                                          green: 150.0 / 255.0,
-                                                                          blue: 122.0 / 255.0,
-                                                                          alpha: 0.5).cgColor
         stackView.arrangedSubviews.last?.toolTip = "Debug Mode"
 #endif
         
@@ -201,29 +190,15 @@ class ParentPanelController: NSWindowController {
         // Setup colors based on the curren theme
         themeChanged()
         
-        // UI adjustments based on user preferences
-        if DataStore.shared().timezones().isEmpty || DataStore.shared().shouldDisplay(.futureSlider) == false {
-            
-            if modernContainerView != nil {
-                modernContainerView.isHidden = true
-            }
-        } else if let value = DataStore.shared().retrieve(key: UserDefaultKeys.displayFutureSliderKey) as? NSNumber {
-            if value.intValue == 1 {
-                if modernContainerView != nil {
-                    modernContainerView.isHidden = true
-                }
-            } else if value.intValue == 0 {
-                // Floating Window doesn't support modern slider yet!
-                if modernContainerView != nil {
-                    modernContainerView.isHidden = false
-                }
-            }
-        }
-        
+        updateTimeScrollerVisibility()
+
         // More UI adjustments
         sharingButton.sendAction(on: .leftMouseDown)
         adjustFutureSliderBasedOnPreferences()
         setupModernSliderIfNeccessary()
+        refreshInterfaceLanguage()
+        NotificationCenter.default.addObserver(self, selector: #selector(refreshInterfaceLanguage),
+                                               name: .interfaceLanguageDidChange, object: nil)
         if roundedDateView != nil {
             setupRoundedDateView()
         }
@@ -238,48 +213,9 @@ class ParentPanelController: NSWindowController {
     
     @objc func systemTimezoneDidChange() {
         OperationQueue.main.addOperation {
-            /*
-             let locationController = LocationController.sharedController()
-             locationController.determineAndRequestLocationAuthorization()*/
-            
-            self.updateHomeObject(with: TimeZone.autoupdatingCurrent.identifier,
-                                  coordinates: nil)
-        }
-    }
-    
-    private func updateHomeObject(with customLabel: String, coordinates: CLLocationCoordinate2D?) {
-        let timezones = DataStore.shared().timezones()
-        
-        var timezoneObjects: [TimezoneData] = []
-        
-        for timezone in timezones {
-            if let model = TimezoneData.customObject(from: timezone) {
-                timezoneObjects.append(model)
-            }
-        }
-        
-        for timezoneObject in timezoneObjects where timezoneObject.isSystemTimezone == true {
-            timezoneObject.setLabel(customLabel)
-            timezoneObject.formattedAddress = customLabel
-            if let latlong = coordinates {
-                timezoneObject.longitude = latlong.longitude
-                timezoneObject.latitude = latlong.latitude
-            }
-        }
-        
-        var datas: [Data] = []
-        
-        for updatedObject in timezoneObjects {
-            guard let dataObject = NSKeyedArchiver.clocker_archive(with: updatedObject) else {
-                continue
-            }
-            datas.append(dataObject)
-        }
-        
-        DataStore.shared().setTimezones(datas)
-        
-        if let appDelegate = NSApplication.shared.delegate as? AppDelegate {
-            appDelegate.setupMenubarTimer()
+            let items = DataStore.shared().updateSystemTimezone(to: TimeZone.autoupdatingCurrent.identifier)
+            self.updateDatasource(with: items)
+            (NSApp.delegate as? AppDelegate)?.setupMenubarTimer()
         }
     }
     
@@ -336,6 +272,17 @@ class ParentPanelController: NSWindowController {
         rightButton.attributedTitle = rightButtonAttributedTitle
     }
     
+    @objc private func refreshInterfaceLanguage() {
+        preferencesButton.toolTip = "Add Location".localized()
+        sharingButton.toolTip = "Copy All Times".localized()
+        pinButton.toolTip = "Switch between Menubar/Floating mode.".localized()
+        shutdownButton.toolTip = "More Options".localized()
+        refreshKeepOnTopButton()
+        refreshTimeScrollerLanguage()
+        mainTableView.reloadData()
+        upcomingEventCollectionView?.reloadData()
+    }
+
     @objc func themeChanged() {
         let sharedThemer = Themer.shared()
         
@@ -353,6 +300,19 @@ class ParentPanelController: NSWindowController {
             roundedDateView.layer?.backgroundColor = Themer.shared().textBackgroundColor().cgColor
         }
         
+        refreshKeepOnTopButton()
+        backgroundView?.needsDisplay = true
+        modernContainerView?.needsDisplay = true
+        modernSliderLabel?.textColor = sharedThemer.mainTextColor()
+        let directionLabelColor = sharedThemer.mainTextColor().withAlphaComponent(0.65)
+        scrollerPastLabel?.textColor = directionLabelColor
+        scrollerFutureLabel?.textColor = directionLabelColor
+
+        mainTableView.enumerateAvailableRowViews { _, row in
+            let cell = self.mainTableView.view(atColumn: 0, row: row, makeIfNecessary: false) as? TimezoneCellView
+            cell?.updateCardAppearance()
+        }
+
         updateReviewViewFontColor()
     }
     
@@ -394,7 +354,9 @@ class ParentPanelController: NSWindowController {
         }
 
         mainTableView.layoutSubtreeIfNeeded()
-        scrollViewHeight.constant = mainTableView.fittingSize.height
+        guard mainTableView.numberOfRows > 0 else { return }
+        // The document view can fill its viewport even when the last card ends much higher.
+        scrollViewHeight.constant = ceil(mainTableView.rect(ofRow: mainTableView.numberOfRows - 1).maxY)
         
         
         if DataStore.shared().shouldDisplay(ViewType.upcomingEventView) {
@@ -443,6 +405,7 @@ class ParentPanelController: NSWindowController {
     }
     
     func updateDatasource(with timezones: [TimezoneData]) {
+        updateTimeScrollerVisibility()
         datasource?.setItems(items: timezones)
         datasource?.setSlider(value: futureSliderValue)
 
@@ -502,14 +465,13 @@ class ParentPanelController: NSWindowController {
         
         let preferences = store.timezones()
         
-        if modernSlider != nil, modernSlider.isHidden == false, modernContainerView.currentlyInFocus == false {
-            if currentCenterIndexPath != -1, currentCenterIndexPath != modernSlider.numberOfItems(inSection: 0) / 2 {
+        if modernContainerView?.isHidden == false, modernContainerView.currentlyInFocus == false {
+            if currentCenterIndexPath != -1, currentCenterIndexPath != timeScrollerOrigin.item {
                 // User is currently scrolling, return!
                 return
             }
         }
         
-        let hoverRow = mainTableView.hoverRow
         stride(from: 0, to: preferences.count, by: 1).forEach {
             let current = preferences[$0]
             
@@ -517,7 +479,7 @@ class ParentPanelController: NSWindowController {
                let cellView = mainTableView.view(atColumn: 0, row: $0, makeIfNecessary: false) as? TimezoneCellView,
                let model = TimezoneData.customObject(from: current)
             {
-                if modernContainerView != nil, modernSlider.isHidden == false, modernContainerView.currentlyInFocus {
+                if modernContainerView?.isHidden == false, modernContainerView.currentlyInFocus {
                     return
                 }
                 
@@ -526,9 +488,8 @@ class ParentPanelController: NSWindowController {
                 cellView.sunriseSetTime.stringValue = dataOperation.formattedSunriseTime(with: futureSliderValue)
                 cellView.sunriseSetTime.lineBreakMode = .byClipping
                 
-                if $0 != hoverRow {
-                    cellView.relativeDate.stringValue = dataOperation.date(with: futureSliderValue, displayType: .panel)
-                }
+                cellView.fullDateText = dataOperation.date(with: futureSliderValue, displayType: .panel)
+                cellView.offsetLabel.stringValue = dataOperation.utcOffset(with: futureSliderValue)
                 
                 cellView.currentLocationIndicator.isHidden = !model.isSystemTimezone
                 cellView.sunriseImage.image = model.isSunriseOrSunset ? Themer.shared().sunriseImage() : Themer.shared().sunsetImage()
@@ -596,7 +557,7 @@ class ParentPanelController: NSWindowController {
     }
     
     @objc private func openPreferencesWindow() {
-        oneWindow?.openGeneralPane()
+        (NSApp.delegate as? AppDelegate)?.openPreferencesWindow()
     }
     
     @IBAction func dismissNextEventLabel(_: NSButton) {
@@ -624,7 +585,7 @@ class ParentPanelController: NSWindowController {
     }
     
     @IBAction func calendarButtonAction(_ sender: NSButton) {
-        if sender.title == NSLocalizedString("Click here to start.",
+        if sender.title == interfaceLocalizedString("Click here to start.",
                                              comment: "Button Title for no Calendar access")
         {
             showPermissionsWindow()
@@ -634,8 +595,7 @@ class ParentPanelController: NSWindowController {
     }
     
     private func showPermissionsWindow() {
-        oneWindow?.openPermissionsPane()
-        NSApp.activate(ignoringOtherApps: true)
+        (NSApp.delegate as? AppDelegate)?.openSettingsPermissions()
     }
     
     func retrieveCalendarEvents() {
@@ -663,6 +623,25 @@ class ParentPanelController: NSWindowController {
         self.window?.contentView?.makeToast("Copied to Clipboard".localized())
     }
     
+    @IBAction func toggleKeepOnTop(_ sender: NSButton) {
+        (self as? PanelController)?.setPinned(sender.state == .on)
+    }
+
+    func refreshKeepOnTopButton() {
+        guard let button = keepOnTopButton else { return }
+        let isPinned = button.state == .on
+        let title = isPinned ? "Unpin Window".localized() : "Keep Window on Top".localized()
+        let symbol = isPinned ? "pin.fill" : "pin"
+        let configuration = NSImage.SymbolConfiguration(pointSize: 14, weight: .medium)
+        button.image = NSImage(systemSymbolName: symbol, accessibilityDescription: title)?
+            .withSymbolConfiguration(configuration)
+        let foreground = Themer.shared().mainTextColor()
+        button.contentTintColor = foreground.withAlphaComponent(isPinned ? 0.9 : 0.55)
+        button.layer?.backgroundColor = isPinned ? foreground.withAlphaComponent(0.16).cgColor : nil
+        button.toolTip = button.isEnabled ? title : "Keep Window on Top is available in Menubar Mode".localized()
+        button.setAccessibilityLabel(title)
+    }
+
     @IBAction func convertToFloatingWindow(_: NSButton) {
         guard let sharedDelegate = NSApplication.shared.delegate as? AppDelegate
         else {
@@ -779,7 +758,7 @@ class ParentPanelController: NSWindowController {
     private func updateReviewView() {
         reviewView.isHidden = true
         showReviewCell = false
-        leftField.stringValue = NSLocalizedString("Enjoy using Clocker?",
+        leftField.stringValue = interfaceLocalizedString("Enjoy using Clocker?",
                                                   comment: "Title asking users if they like the app")
         
         let paragraphStyle = NSMutableParagraphStyle()
@@ -850,53 +829,11 @@ class ParentPanelController: NSWindowController {
         NSApplication.shared.terminate(nil)
     }
     
-    @objc func reportIssue() {
-        feedbackWindow = AppFeedbackWindowController.shared()
-        feedbackWindow?.appFeedbackWindowDelegate = self
-        feedbackWindow?.showWindow(nil)
-        NSApp.activate(ignoringOtherApps: true)
-        window?.orderOut(nil)
-        
-        if let countryCode = Locale.autoupdatingCurrent.region?.identifier {
-            let custom: [String: Any] = ["Country": countryCode]
-            Logger.log(object: custom, for: "Report Issue Opened")
-        }
-    }
-    
-    @objc func openCrowdin() {
-        guard let localizationURL = URL(string: AboutUsConstants.CrowdInLocalizationLink),
-              let languageCode = Locale.preferredLanguages.first else { return }
-        
-        NSWorkspace.shared.open(localizationURL)
-        
-        // Log this
-        let custom: [String: Any] = ["Language": languageCode]
-        Logger.log(object: custom, for: "Opened Localization Link")
-    }
-    
-    @objc func rate() {
-        guard let sourceURL = URL(string: AboutUsConstants.AppStoreLink) else { return }
-        
-        NSWorkspace.shared.open(sourceURL)
-    }
-    
-    @objc func openFAQs() {
-        guard let sourceURL = URL(string: AboutUsConstants.FAQsLink) else { return }
-        
-        NSWorkspace.shared.open(sourceURL)
-    }
-    
     @IBAction func showMoreOptions(_ sender: NSButton) {
-        let menuItem = NSMenu(title: "More Options")
-        let terminateOption = NSMenuItem(title: "Quit Clocker",
+        let menuItem = NSMenu(title: "More Options".localized())
+        let terminateOption = NSMenuItem(title: "Quit Clocker".localized(),
                                          action: #selector(terminateClocker), keyEquivalent: "")
-        let rateClocker = NSMenuItem(title: "Support Clocker...",
-                                     action: #selector(rate), keyEquivalent: "")
-        let sendFeedback = NSMenuItem(title: "Send Feedback...",
-                                      action: #selector(reportIssue), keyEquivalent: "")
-        let localizeClocker = NSMenuItem(title: "Localize Clocker...",
-                                         action: #selector(openCrowdin), keyEquivalent: "")
-        let openPreferences = NSMenuItem(title: "Settings",
+        let openPreferences = NSMenuItem(title: "Settings".localized(),
                                          action: #selector(openPreferencesWindow), keyEquivalent: "")
         
         let appDisplayName = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") ?? "Clocker"
@@ -907,10 +844,6 @@ class ParentPanelController: NSWindowController {
         let clockerVersionInfo = NSMenuItem(title: versionInfo, action: nil, keyEquivalent: "")
         clockerVersionInfo.isEnabled = false
         menuItem.addItem(openPreferences)
-        menuItem.addItem(rateClocker)
-        menuItem.addItem(withTitle: "FAQs", action: #selector(openFAQs), keyEquivalent: "")
-        menuItem.addItem(sendFeedback)
-        menuItem.addItem(localizeClocker)
         menuItem.addItem(NSMenuItem.separator())
         menuItem.addItem(clockerVersionInfo)
         
@@ -937,7 +870,7 @@ extension ParentPanelController: NSSharingServicePickerDelegate {
     
     func sharingServicePicker(_: NSSharingServicePicker, sharingServicesForItems _: [Any], proposedSharingServices proposed: [NSSharingService]) -> [NSSharingService] {
         let themer = Themer.shared()
-        let copySharingService = NSSharingService(title: "Copy All Times",
+        let copySharingService = NSSharingService(title: "Copy All Times".localized(),
                                                   image:themer.copyImage(),
                                                   alternateImage: themer.highlightedCopyImage()) { [weak self] in
             guard let strongSelf = self else { return }
@@ -962,60 +895,25 @@ extension ParentPanelController: NSSharingServicePickerDelegate {
     /// Feb 6
     /// London - 01:17:01
     private func retrieveAllTimes() -> String {
-        var clipboardCopy = String()
-        
-        // Get all timezones
-        let timezones = DataStore.shared().timezones()
-        
-        if timezones.isEmpty {
-            return clipboardCopy
-        }
-        
-        // Sort them in ascending order
-        let sortedByTime = timezones.sorted { obj1, obj2 -> Bool in
-            let system = NSTimeZone.system
-            guard let object1 = TimezoneData.customObject(from: obj1),
-                  let object2 = TimezoneData.customObject(from: obj2)
-            else {
-                assertionFailure("Data was unexpectedly nil")
-                return false
+        let store = DataStore.shared()
+        let items = datasource?.timezones ?? store.timezones().compactMap { TimezoneData.customObject(from: $0) }
+        let sliderValue = datasource?.sliderValue ?? futureSliderValue
+        let locale = InterfaceLanguage.panelDateLocale
+        var lines: [String] = []
+        var previousDate: String?
+
+        for item in items {
+            let operations = TimezoneDataOperations(with: item, store: store)
+            let date = operations.todaysDate(with: sliderValue, locale: locale)
+            if date != previousDate {
+                if previousDate != nil { lines.append("") }
+                lines.append(date)
+                previousDate = date
             }
-            
-            let timezone1 = NSTimeZone(name: object1.timezone())
-            let timezone2 = NSTimeZone(name: object2.timezone())
-            
-            let difference1 = system.secondsFromGMT() - timezone1!.secondsFromGMT
-            let difference2 = system.secondsFromGMT() - timezone2!.secondsFromGMT
-            
-            return difference1 > difference2
+            lines.append("\(item.formattedTimezoneLabel()) - \(operations.time(with: sliderValue))")
         }
-        
-        // Grab date in first place and store it as local variable
-        guard let earliestTimezone = TimezoneData.customObject(from: sortedByTime.first) else {
-            return clipboardCopy
-        }
-        
-        let timezoneOperations = TimezoneDataOperations(with: earliestTimezone, store: DataStore.shared())
-        let futureSliderValue = datasource?.sliderValue ?? 0
-        var sectionTitle = timezoneOperations.todaysDate(with: futureSliderValue)
-        clipboardCopy.append("\(sectionTitle)\n")
-        
-        stride(from: 0, to: sortedByTime.count, by: 1).forEach {
-            if $0 < sortedByTime.count,
-               let dataModel = TimezoneData.customObject(from: sortedByTime[$0])
-            {
-                let dataOperations = TimezoneDataOperations(with: dataModel, store: DataStore.shared())
-                let date = dataOperations.todaysDate(with: futureSliderValue)
-                let time = dataOperations.time(with: futureSliderValue)
-                if date != sectionTitle {
-                    sectionTitle = date
-                    clipboardCopy.append("\n\(sectionTitle)\n")
-                }
-                
-                clipboardCopy.append("\(dataModel.formattedTimezoneLabel()) - \(time)\n")
-            }
-        }
-        return clipboardCopy
+
+        return lines.isEmpty ? "" : lines.joined(separator: "\n") + "\n"
     }
 }
 

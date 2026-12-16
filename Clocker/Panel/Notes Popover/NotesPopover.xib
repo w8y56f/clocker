@@ -9,6 +9,11 @@
         <customObject id="-2" userLabel="File's Owner" customClass="NotesPopover" customModule="Clocker" customModuleProvider="target">
             <connections>
                 <outlet property="alertPopupButton" destination="5UW-2m-WFy" id="Jwh-z9-kCs"/>
+                <outlet property="heading" destination="skx-JV-rSI" id="loc-tx-000"/>
+                <outlet property="remindLabel" destination="JdZ-pX-tYc" id="loc-tx-001"/>
+                <outlet property="alertLabel" destination="O1q-Z3-TBB" id="loc-tx-003"/>
+                <outlet property="formatLabel" destination="Wqz-cF-lhm" id="loc-tx-004"/>
+                <outlet property="noteLabel" destination="8R9-6e-f6g" id="loc-tx-005"/>
                 <outlet property="customLabel" destination="0Ii-Hg-QWF" id="dNw-kT-poU"/>
                 <outlet property="notesTextView" destination="XS1-dN-9HQ" id="WkS-Ws-TUL"/>
                 <outlet property="reminderPicker" destination="BTo-6Z-o0e" id="Cn2-l2-YR4"/>
@@ -67,14 +72,10 @@
                                     </textFieldCell>
                                 </textField>
                                 <button translatesAutoresizingMaskIntoConstraints="NO" id="4qH-g6-DPb">
-                                    <rect key="frame" x="104" y="0.0" width="22" height="29"/>
-                                    <constraints>
-                                        <constraint firstAttribute="width" constant="18" id="Ggd-hh-FN4"/>
-                                        <constraint firstAttribute="height" constant="25" id="YTv-RD-Xaq"/>
-                                    </constraints>
-                                    <buttonCell key="cell" type="check" bezelStyle="regularSquare" imagePosition="left" alignment="left" inset="2" id="rg6-rN-CaJ">
+                                    <rect key="frame" x="104" y="4" width="130" height="20"/>
+                                    <buttonCell key="cell" type="check" title="at a specific time" bezelStyle="regularSquare" imagePosition="left" alignment="left" inset="2" id="rg6-rN-CaJ">
                                         <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
-                                        <font key="font" size="12" name="Avenir-Book"/>
+                                        <font key="font" size="13" name="Avenir-Book"/>
                                     </buttonCell>
                                     <connections>
                                         <action selector="checkboxAction:" target="-2" id="lSP-ck-Kmc"/>
@@ -91,24 +92,14 @@
                                         <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
                                     </textFieldCell>
                                 </textField>
-                                <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" translatesAutoresizingMaskIntoConstraints="NO" id="cHT-i6-Wuh">
-                                    <rect key="frame" x="126" y="7" width="176" height="18"/>
-                                    <textFieldCell key="cell" lineBreakMode="clipping" alignment="left" title="at a specific time" id="a2p-dK-ANa">
-                                        <font key="font" size="13" name="Avenir-Book"/>
-                                        <color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/>
-                                        <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
-                                    </textFieldCell>
-                                </textField>
                             </subviews>
                             <constraints>
                                 <constraint firstAttribute="trailing" secondItem="0Ii-Hg-QWF" secondAttribute="trailing" constant="14" id="5tE-SI-PVk"/>
                                 <constraint firstItem="skx-JV-rSI" firstAttribute="centerX" secondItem="SGQ-TJ-HMl" secondAttribute="centerX" id="6JO-bA-5ni"/>
-                                <constraint firstAttribute="trailing" secondItem="cHT-i6-Wuh" secondAttribute="trailing" id="ACR-0K-g0s"/>
                                 <constraint firstItem="skx-JV-rSI" firstAttribute="leading" secondItem="SGQ-TJ-HMl" secondAttribute="leading" constant="20" id="GT0-gS-1wN"/>
                                 <constraint firstItem="JdZ-pX-tYc" firstAttribute="leading" secondItem="SGQ-TJ-HMl" secondAttribute="leading" constant="11" id="Rtl-ZJ-UeP"/>
                                 <constraint firstAttribute="trailing" secondItem="skx-JV-rSI" secondAttribute="trailing" constant="20" id="SZ6-Lw-oWJ"/>
                                 <constraint firstItem="JdZ-pX-tYc" firstAttribute="top" secondItem="4CV-cN-8Qr" secondAttribute="bottom" constant="4" id="VUY-AU-JjQ"/>
-                                <constraint firstItem="cHT-i6-Wuh" firstAttribute="centerY" secondItem="4qH-g6-DPb" secondAttribute="centerY" constant="-2" id="XzV-ag-aMc"/>
                                 <constraint firstItem="4qH-g6-DPb" firstAttribute="leading" secondItem="JdZ-pX-tYc" secondAttribute="trailing" constant="15" id="aLN-gp-pv9"/>
                                 <constraint firstAttribute="trailing" secondItem="4CV-cN-8Qr" secondAttribute="trailing" id="bRn-ir-Tx6"/>
                                 <constraint firstItem="4qH-g6-DPb" firstAttribute="centerY" secondItem="JdZ-pX-tYc" secondAttribute="centerY" id="dUa-3w-Jns"/>
@@ -117,7 +108,6 @@
                                 <constraint firstItem="0Ii-Hg-QWF" firstAttribute="leading" secondItem="SGQ-TJ-HMl" secondAttribute="leading" constant="20" id="paM-gx-yZa"/>
                                 <constraint firstAttribute="height" constant="90" id="pgk-hs-srU"/>
                                 <constraint firstItem="4CV-cN-8Qr" firstAttribute="leading" secondItem="SGQ-TJ-HMl" secondAttribute="leading" id="pp0-rH-pa0"/>
-                                <constraint firstItem="cHT-i6-Wuh" firstAttribute="leading" secondItem="4qH-g6-DPb" secondAttribute="trailing" constant="4" id="rsP-b3-SYb"/>
                                 <constraint firstAttribute="width" constant="300" id="t7g-bA-2L6"/>
                                 <constraint firstItem="0Ii-Hg-QWF" firstAttribute="top" secondItem="skx-JV-rSI" secondAttribute="bottom" constant="2" id="tTI-2W-dNz"/>
                             </constraints>

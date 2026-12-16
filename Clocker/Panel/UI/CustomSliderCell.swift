@@ -47,3 +47,21 @@ class CustomSliderCell: NSSliderCell {
         tracking = false
     }
 }
+
+final class FontSizeSliderCell: NSSliderCell {
+    override func draw(withFrame cellFrame: NSRect, in controlView: NSView) {
+        let bar = barRect(flipped: controlView.isFlipped)
+        let track = NSRect(x: bar.minX, y: bar.midY - 0.75, width: bar.width, height: 1.5)
+        NSColor.quaternaryLabelColor.withAlphaComponent(0.15).setFill()
+        NSBezierPath(roundedRect: track, xRadius: 0.75, yRadius: 0.75).fill()
+
+        NSColor.quaternaryLabelColor.setFill()
+        for index in 0..<numberOfTickMarks {
+            let x = rectOfTickMark(at: index).midX
+            let tick = NSRect(x: x - 1, y: bar.midY - 6, width: 2, height: 12)
+            NSBezierPath(roundedRect: tick, xRadius: 1, yRadius: 1).fill()
+        }
+
+        drawKnob(knobRect(flipped: controlView.isFlipped))
+    }
+}

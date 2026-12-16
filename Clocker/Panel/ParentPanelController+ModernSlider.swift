@@ -15,12 +15,48 @@ extension ParentPanelController: NSCollectionViewDataSource {
         guard let item = collectionView.makeItem(withIdentifier: TimeMarkerViewItem.reuseIdentifier, for: indexPath) as? TimeMarkerViewItem else {
             return NSCollectionViewItem()
         }
-        item.setup(with: indexPath.item)
+        item.setup(with: indexPath.item, isOrigin: indexPath == timeScrollerOrigin)
         return item
     }
 }
 
 extension ParentPanelController {
+    var timeScrollerOrigin: IndexPath {
+        IndexPath(item: modernSlider.numberOfItems(inSection: 0) / 2, section: 0)
+    }
+
+    func updateTimeScrollerVisibility() {
+        let store = DataStore.shared()
+        let isHidden = store.timezones().isEmpty || !store.shouldDisplay(.futureSlider)
+        modernContainerView?.isHidden = isHidden
+        if let locationList = mainTableView.enclosingScrollView?.superview {
+            stackView.setCustomSpacing(isHidden ? 0 : 10, after: locationList)
+        }
+    }
+
+    func centerTimeScroller() {
+        guard let modernSlider, modernSlider.numberOfItems(inSection: 0) > 0 else { return }
+        closestQuarterTimeRepresentation = findClosestQuarterTimeApproximation()
+        currentCenterIndexPath = timeScrollerOrigin.item
+        setTimezoneDatasourceSlider(sliderValue: 0)
+        modernSlider.scrollToItems(at: [timeScrollerOrigin], scrollPosition: .centeredHorizontally)
+        modernSliderLabel.stringValue = "Time Scroller".localized()
+        resetModernSliderButton.isHidden = true
+        goForwardButton.alphaValue = 0
+        goBackwardsButton.alphaValue = 0
+    }
+
+    func refreshTimeScrollerLanguage() {
+        scrollerPastLabel?.stringValue = "← Past".localized()
+        scrollerFutureLabel?.stringValue = "Future →".localized()
+        goBackwardsButton?.toolTip = "Navigate 15 mins back".localized()
+        goForwardButton?.toolTip = "Navigate 15 mins forward".localized()
+        if modernSlider != nil,
+           currentCenterIndexPath == -1 || currentCenterIndexPath == timeScrollerOrigin.item {
+            modernSliderLabel.stringValue = "Time Scroller".localized()
+        }
+    }
+
     func setupModernSliderIfNeccessary() {
         if modernSlider != nil {
             modernSliderLabel.alignment = .center
@@ -43,8 +79,6 @@ extension ParentPanelController {
             goForwardButton.isContinuous = true
             goBackwardsButton.isContinuous = true
             
-            goBackwardsButton.toolTip = "Navigate 15 mins back"
-            goForwardButton.toolTip = "Navigate 15 mins forward"
             
             modernSlider.wantsLayer = true // Required for animating reset to center
             modernSlider.enclosingScrollView?.scrollerInsets = NSEdgeInsets(top: 0, left: 0, bottom: 0, right: 0)
@@ -56,15 +90,7 @@ extension ParentPanelController {
                                                    name: NSView.boundsDidChangeNotification,
                                                    object: modernSlider.superview)
             
-            // Set the modern slider label!
-            closestQuarterTimeRepresentation = findClosestQuarterTimeApproximation()
-            if let unwrappedClosetQuarterTime = closestQuarterTimeRepresentation {
-                modernSliderLabel.stringValue = timezoneFormattedStringRepresentation(unwrappedClosetQuarterTime)
-            }
-            
-            // Make sure modern slider is centered horizontally!
-            let indexPaths: Set<IndexPath> = Set([IndexPath(item: modernSlider.numberOfItems(inSection: 0) / 2, section: 0)])
-            modernSlider.scrollToItems(at: indexPaths, scrollPosition: .centeredHorizontally)
+            centerTimeScroller()
         }
     }
     
@@ -98,9 +124,9 @@ extension ParentPanelController {
     
     @IBAction func resetModernSlider(_: NSButton) {
         closestQuarterTimeRepresentation = findClosestQuarterTimeApproximation()
-        modernSliderLabel.stringValue = "Time Scroller"
+        modernSliderLabel.stringValue = "Time Scroller".localized()
         if modernSlider != nil {
-            let indexPaths: Set<IndexPath> = Set([IndexPath(item: modernSlider.numberOfItems(inSection: 0) / 2, section: 0)])
+            let indexPaths: Set<IndexPath> = [timeScrollerOrigin]
             NSAnimationContext.runAnimationGroup({ context in
                 context.duration = 0.5
                 context.timingFunction = CAMediaTimingFunction(name: CAMediaTimingFunctionName.easeIn)
@@ -120,8 +146,10 @@ extension ParentPanelController {
         let changedOrigin = contentView.documentVisibleRect.origin
         let newPoint = NSPoint(x: changedOrigin.x + contentView.frame.width / 2, y: changedOrigin.y)
         if let indexPath = modernSlider.indexPathForItem(at: newPoint) {
-            let previousIndexPath = IndexPath(item: indexPath.item + index, section: indexPath.section)
-            modernSlider.scrollToItems(at: Set([previousIndexPath]), scrollPosition: .centeredHorizontally)
+            let destination = indexPath.item + index
+            guard (0..<modernSlider.numberOfItems(inSection: 0)).contains(destination) else { return }
+            let destinationIndexPath = IndexPath(item: destination, section: 0)
+            modernSlider.scrollToItems(at: [destinationIndexPath], scrollPosition: .centeredHorizontally)
         }
     }
     
@@ -153,10 +181,7 @@ extension ParentPanelController {
     }
     
     public func setDefaultDateLabel(_ index: Int) -> Int {
-        let futureSliderDayPreference = DataStore.shared().retrieve(key: UserDefaultKeys.futureSliderRange) as? NSNumber ?? 5
-        let futureSliderDayRange = (futureSliderDayPreference.intValue + 1)
-        let totalCount = (PanelConstants.modernSliderPointsInADay * futureSliderDayRange * 2) + 1
-        let centerPoint = Int(ceil(Double(totalCount / 2)))
+        let centerPoint = timeScrollerOrigin.item
         if index >= (centerPoint + 1) {
             let remainder = (index % (centerPoint + 1))
             let nextDate = Calendar.current.date(byAdding: .minute, value: remainder * 15, to: closestQuarterTimeRepresentation ?? Date())!
@@ -175,7 +200,7 @@ extension ParentPanelController {
             }
             return previousDate.minutes(from: Date())
         } else {
-            modernSliderLabel.stringValue = "Time Scroller"
+            modernSliderLabel.stringValue = "Time Scroller".localized()
             if !resetModernSliderButton.isHidden {
                 animateButton(true)
             }

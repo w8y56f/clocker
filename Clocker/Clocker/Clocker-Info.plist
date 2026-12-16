@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>ClockerWidgetAppGroup</key>
+	<string>$(CLOCKER_WIDGET_APP_GROUP)</string>
 	<key>CFBundleExecutable</key>
 	<string>${EXECUTABLE_NAME}</string>
 	<key>CFBundleIdentifier</key>
@@ -49,5 +51,21 @@
 	<true/>
 	<key>RequestsOpenAccess</key>
 	<string>YES</string>
+    <key>SUFeedURL</key>
+    <string>$(CLOCKER_UPDATE_FEED)</string>
+    <key>SUPublicEDKey</key>
+    <string>2JSI60w+bLvO8NiAWp1NToeLRpcQwYqiNrw9EiS+lyQ=</string>
+    <key>SURequireSignedFeed</key>
+    <true/>
+    <key>SUVerifyUpdateBeforeExtraction</key>
+    <true/>
+    <key>SUEnableAutomaticChecks</key>
+    <true/>
+    <key>SUAllowsAutomaticUpdates</key>
+    <false/>
+    <key>SUEnableInstallerLauncherService</key>
+    <true/>
+    <key>SUEnableDownloaderService</key>
+    <true/>
 </dict>
 </plist>

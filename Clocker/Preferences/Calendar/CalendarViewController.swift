@@ -80,6 +80,12 @@ class CalendarViewController: ParentViewController {
         showSegmentedControl.selectedSegment = DataStore.shared().shouldDisplay(ViewType.upcomingEventView) ? 0 : 1
     }
     
+    override func refreshInterfaceLanguage() {
+        super.refreshInterfaceLanguage()
+        setup()
+        verifyCalendarAccess()
+    }
+
     private func verifyCalendarAccess() {
         let hasCalendarAccess = EventCenter.sharedCenter().calendarAccessGranted()
         let hasNotDeterminedCalendarAccess = EventCenter.sharedCenter().calendarAccessNotDetermined()
@@ -198,6 +204,7 @@ class CalendarViewController: ParentViewController {
     @IBOutlet var truncateAccessoryLabel: NSTextField!
     
     private func setup() {
+        nextMeetingAccessoryLabel.stringValue = "When selected, your upcoming meeting title will appear in the menubar 30m before it starts. All Day Events won't be shown in the menubar!".localized()
         // Grant access button's text color is taken care above.
         headerLabel.stringValue = "Upcoming Event View Options".localized()
         upcomingEventView.stringValue = "Show Upcoming Event View".localized()

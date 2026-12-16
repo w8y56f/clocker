@@ -28,9 +28,9 @@ class NoTimezoneView: NSView {
                                                      height: 200))
         messageField.wantsLayer = true
         messageField.setAccessibilityIdentifier("NoTimezoneMessage")
-        messageField.placeholderString = NSLocalizedString("No places added",
+        messageField.placeholderString = interfaceLocalizedString("No places added",
                                                            comment: "Subtitle for no places added")
-        messageField.stringValue = NSLocalizedString("No places added",
+        messageField.stringValue = interfaceLocalizedString("No places added",
                                                      comment: "Subtitle for no places added")
         messageField.isBordered = false
         messageField.isEditable = false

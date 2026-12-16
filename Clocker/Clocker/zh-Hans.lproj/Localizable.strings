@@ -95,6 +95,9 @@
 "Main Panel Options" = "主面板选项";
 "Time Format" = "时间格式";
 "Day Display Options" = "日显示选项";
+"Relative" = "相对日期";
+"Actual" = "星期";
+"Date in mmm/dd" = "月日";
 "Show Future Slider" = "显示未来滑块";
 "Show Sunrise/Sunset" = "显示日出/日落";
 "Display the time in seconds" = "显示秒数";
@@ -160,4 +163,96 @@
 "Happy Weekend." = "Happy Weekend.";
 
 // iCloud
-"Enable iCloud Sync" = "Enable iCloud Sync";
+"Enable iCloud Sync" = "启用 iCloud 同步";
+
+// Interface language and panel controls
+"Language" = "语言";
+"System" = "跟随系统";
+"OK" = "好";
+"Panel" = "面板";
+"Misc" = "其他";
+"Settings" = "设置";
+"Quick Access" = "快捷操作";
+"Toggle Panel" = "显示或隐藏面板";
+"Favourite" = "收藏";
+"Region / Timezone" = "地区 / 时区";
+"Label" = "标签";
+"Double-click to edit" = "双击编辑";
+"Time Scroller" = "时间滚轮";
+"← Past" = "← 过去";
+"Future →" = "未来 →";
+"Navigate 15 mins back" = "往前调 15 分钟";
+"Navigate 15 mins forward" = "往后调 15 分钟";
+"Today" = "今天";
+"Yesterday" = "昨天";
+"Tomorrow" = "明天";
+"Add Location" = "添加地点";
+"Copy All Times" = "复制所有时间";
+"Switch between Menubar/Floating mode." = "切换菜单栏和浮动窗口模式";
+"More Options" = "更多选项";
+"Unpin Window" = "取消置顶";
+"Keep Window on Top" = "窗口置顶";
+"Keep Window on Top is available in Menubar Mode" = "菜单栏模式下可置顶窗口";
+"Quit Clocker" = "退出 Clocker";
+"Delete" = "删除";
+
+"Yes" = "是";
+
+"No" = "否";
+
+"Show" = "显示";
+
+"Hide" = "隐藏";
+
+"%d days" = "%d 天";
+
+"When selected, your upcoming meeting title will appear in the menubar 30m before it starts. All Day Events won't be shown in the menubar!" = "启用后，即将开始的会议标题会提前 30 分钟显示在菜单栏中。全天事件不会显示在菜单栏中！";
+
+"-- With Seconds --" = "-- 带秒 --";
+
+"-- 12 Hour with Preceding 0 --" = "-- 12 小时制带前导 0 --";
+
+"-- 12 Hour w/o AM/PM --" = "-- 12 小时制不带 AM/PM --";
+
+"Epoch Time" = "Unix 时间戳";
+
+"Add a timezone" = "添加时区";
+
+"Remove a timezone" = "移除时区";
+
+"Notes you add to this location appear here." = "你为此地点添加的备注会显示在这里。";
+"CUSTOMIZE" = "自定义";
+"remind me" = "提醒我";
+"at a specific time" = "在指定时间";
+"Alert" = "提醒时间";
+"Timezone Format" = "时间格式";
+"Note" = "备注";
+"Save" = "保存";
+"View Reminders" = "查看提醒事项";
+"Respect Global Preference" = "跟随全局设置";
+"None" = "无";
+"At time of the event" = "事件开始时";
+"5 minutes before" = "提前 5 分钟";
+"10 minutes before" = "提前 10 分钟";
+"15 minutes before" = "提前 15 分钟";
+"30 minutes before" = "提前 30 分钟";
+"1 hour before" = "提前 1 小时";
+"2 hours before" = "提前 2 小时";
+"1 day before" = "提前 1 天";
+"2 days before" = "提前 2 天";
+"Add your notes here." = "在此输入备注。";
+"Show UTC Offset" = "显示时区偏移";
+"This location follows your Mac’s system time zone." = "此地点跟随 Mac 的系统时区。";
+
+"Check Now" = "立即检查";
+"Automatically Check for Updates" = "自动检查更新";
+"Could Not Check for Updates" = "无法检查更新";
+"Version %@ Is Available" = "版本 %@ 已发布";
+"No release notes were provided." = "此版本没有发布说明。";
+"Stop Checking for Updates Automatically" = "停止自动检查更新";
+"You can turn automatic update checks back on in About." = "可在「关于」中重新开启自动检查。";
+"Skip This Version" = "跳过此版本";
+"Later" = "稍后";
+"Download and Install" = "下载并安装";
+"Apply Order" = "应用排序";
+"Apply this order to location cards" = "将当前排序应用到地点卡片";

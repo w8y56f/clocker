@@ -9,7 +9,33 @@ class ParentViewController: NSViewController {
             view.wantsLayer = true
         }
 
-        preferredContentSize = NSSize(width: view.frame.size.width, height: view.frame.size.height)
+        localizeControls(in: view)
+
+        NotificationCenter.default.addObserver(self, selector: #selector(refreshInterfaceLanguage),
+                                               name: .interfaceLanguageDidChange, object: nil)
+    }
+    @objc func refreshInterfaceLanguage() {
+        localizeControls(in: view)
+    }
+
+    func localizeControls(in root: NSView) {
+        if let tabs = root as? NSTabView {
+            for item in tabs.tabViewItems {
+                if let content = item.view, !tabs.subviews.contains(content) {
+                    localizeControls(in: content)
+                }
+            }
+        }
+        for control in root.subviews {
+            if let segments = control as? NSSegmentedControl {
+                for index in 0..<segments.segmentCount {
+                    let text = segments.label(forSegment: index) ?? ""
+                    let key = ["是": "Yes", "否": "No", "显示": "Show", "隐藏": "Hide"][text] ?? text
+                    segments.setLabel(key.localized(), forSegment: index)
+                }
+            }
+            localizeControls(in: control)
+        }
     }
 }
 

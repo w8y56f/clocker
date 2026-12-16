@@ -7,6 +7,19 @@ class ModernSliderContainerView: NSView {
     private var trackingArea: NSTrackingArea?
     public var currentlyInFocus = false
 
+    override func draw(_ dirtyRect: NSRect) {
+        super.draw(dirtyRect)
+
+        let themer = Themer.shared()
+        let cardRect = bounds.insetBy(dx: 10, dy: 2)
+        let card = NSBezierPath(roundedRect: cardRect, xRadius: 10, yRadius: 10)
+        themer.textBackgroundColor().setFill()
+        card.fill()
+        themer.panelCardBorderColor().setStroke()
+        card.lineWidth = 1
+        card.stroke()
+    }
+
     override func mouseEntered(with event: NSEvent) {
         super.mouseEntered(with: event)
         currentlyInFocus = true

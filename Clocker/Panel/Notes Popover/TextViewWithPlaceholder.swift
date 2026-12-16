@@ -4,7 +4,7 @@ import AppKit
 import Cocoa
 
 class TextViewWithPlaceholder: NSTextView {
-    let placeholder = makePlaceHolder()
+    private var placeholder: NSAttributedString { Self.makePlaceHolder() }
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
@@ -20,9 +20,9 @@ class TextViewWithPlaceholder: NSTextView {
                 NSAttributedString.Key.foregroundColor: NSColor.gray,
                 NSAttributedString.Key.font: placeHolderFont,
             ]
-            return NSAttributedString(string: " Add your notes here.", attributes: textDict)
+            return NSAttributedString(string: " " + "Add your notes here.".localized(), attributes: textDict)
         }
-        return NSAttributedString(string: " Add your notes here")
+        return NSAttributedString(string: " " + "Add your notes here.".localized())
     }
 
     override func becomeFirstResponder() -> Bool {

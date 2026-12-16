@@ -143,6 +143,17 @@ extension Themer {
         }
     }
     
+    func locationCardColor(for row: Int) -> NSColor {
+        let base = mainBackgroundColor()
+        let neutral = base.blended(withFraction: 0.045, of: mainTextColor()) ?? textBackgroundColor()
+        let accents: [NSColor] = [neutral, .systemBlue, .systemTeal]
+        return neutral.blended(withFraction: 0.09, of: accents[row % accents.count]) ?? neutral
+    }
+
+    func panelCardBorderColor() -> NSColor {
+        mainTextColor().withAlphaComponent(0.12)
+    }
+
     func mainTextColor() -> NSColor {
         switch themeIndex {
         case .light:

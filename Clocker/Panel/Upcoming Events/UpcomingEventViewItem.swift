@@ -89,8 +89,8 @@ class UpcomingEventViewItem: NSCollectionViewItem {
 
     func setupUndeterminedState(_ delegate: UpcomingEventPanelDelegate?) {
         panelDelegate = delegate
-        setAlternateState(NSLocalizedString("See your next Calendar event here.", comment: "Next Event Label for no Calendar access"),
-                          NSLocalizedString("Click here to start.", comment: "Button Title for no Calendar access"),
+        setAlternateState(interfaceLocalizedString("See your next Calendar event here.", comment: "Next Event Label for no Calendar access"),
+                          interfaceLocalizedString("Click here to start.", comment: "Button Title for no Calendar access"),
                           NSColor.systemBlue,
                           Themer.shared().removeImage(),
                           Themer.shared().removeAlternateImage())
@@ -99,7 +99,7 @@ class UpcomingEventViewItem: NSCollectionViewItem {
     func setupEmptyState() {
         let subtitle = NSCalendar.autoupdatingCurrent.isDateInWeekend(Date()) ? "Happy Weekend.".localized() : "Great going.".localized()
 
-        setAlternateState(NSLocalizedString("No upcoming events for today!", comment: "Next Event Label with no upcoming event"),
+        setAlternateState(interfaceLocalizedString("No upcoming events for today!", comment: "Next Event Label with no upcoming event"),
                           subtitle,
                           NSColor.systemGreen,
                           nil,

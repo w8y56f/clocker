@@ -64,7 +64,7 @@ class OnboardingParentViewController: NSViewController {
     private func setupUI() {
         setIdentifiersForTests()
 
-        positiveButton.title = NSLocalizedString("Get Started",
+        positiveButton.title = interfaceLocalizedString("Get Started",
                                                  comment: "Title for Welcome View Controller's Continue Button")
         positiveButton.tag = OnboardingType.welcome.rawValue
         backButton.tag = OnboardingType.welcome.rawValue
@@ -77,7 +77,7 @@ class OnboardingParentViewController: NSViewController {
             backButton.controlSize = .large
         }
 
-        backButton.title = NSLocalizedString("Back",
+        backButton.title = interfaceLocalizedString("Back",
                                              comment: "Button title for going back to the previous screen")
     }
 
@@ -102,7 +102,7 @@ class OnboardingParentViewController: NSViewController {
                    options: .slideLeft) {
             self.positiveButton.tag = OnboardingType.search.rawValue
             self.backButton.tag = OnboardingType.launchAtLogin.rawValue
-            self.positiveButton.title = NSLocalizedString("Continue",
+            self.positiveButton.title = interfaceLocalizedString("Continue",
                                                           comment: "Continue Button Title")
             self.negativeButton.isHidden = true
         }
@@ -134,7 +134,7 @@ class OnboardingParentViewController: NSViewController {
                    to: toViewController,
                    options: .slideLeft) {
             self.positiveButton.tag = OnboardingType.permissions.rawValue
-            self.positiveButton.title = NSLocalizedString("Continue",
+            self.positiveButton.title = interfaceLocalizedString("Continue",
                                                           comment: "Continue Button Title")
             self.backButton.isHidden = false
         }
@@ -173,7 +173,7 @@ class OnboardingParentViewController: NSViewController {
                    options: .slideLeft) {
             self.backButton.tag = OnboardingType.launchAtLogin.rawValue
             self.positiveButton.tag = OnboardingType.search.rawValue
-            self.positiveButton.title = NSLocalizedString("Continue",
+            self.positiveButton.title = interfaceLocalizedString("Continue",
                                                           comment: "Continue Button Title")
             self.negativeButton.isHidden = true
         }
@@ -258,7 +258,7 @@ class OnboardingParentViewController: NSViewController {
                    options: .slideRight) {
             self.positiveButton.tag = OnboardingType.search.rawValue
             self.backButton.tag = OnboardingType.launchAtLogin.rawValue
-            self.positiveButton.title = NSLocalizedString("Continue",
+            self.positiveButton.title = interfaceLocalizedString("Continue",
                                                           comment: "Continue Button Title")
             self.negativeButton.isHidden = true
         }
@@ -294,7 +294,7 @@ class OnboardingParentViewController: NSViewController {
             self.positiveButton.tag = OnboardingType.permissions.rawValue
             self.backButton.tag = OnboardingType.welcome.rawValue
             self.negativeButton.isHidden = true
-            self.positiveButton.title = NSLocalizedString("Continue",
+            self.positiveButton.title = interfaceLocalizedString("Continue",
                                                           comment: "Continue Button Title")
         }
     }
@@ -310,7 +310,7 @@ class OnboardingParentViewController: NSViewController {
                    options: .slideRight) {
             self.positiveButton.tag = OnboardingType.welcome.rawValue
             self.backButton.isHidden = true
-            self.positiveButton.title = NSLocalizedString("Get Started",
+            self.positiveButton.title = interfaceLocalizedString("Get Started",
                                                           comment: "Title for Welcome View Controller's Continue Button")
         }
     }

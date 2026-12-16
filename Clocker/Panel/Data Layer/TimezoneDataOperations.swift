@@ -205,63 +205,64 @@ extension TimezoneDataOperations {
                               to: Date()) ?? Date()
     }
 
+    func utcOffset(with sliderValue: Int) -> String {
+        guard (store.retrieve(key: UserDefaultKeys.showUTCOffset) as? NSNumber)?.intValue != 1,
+              let zone = TimeZone(identifier: dataObject.timezone()) else { return "" }
+        let instant = Date().addingTimeInterval(TimeInterval(sliderValue) * 60)
+        return Self.utcOffsetString(seconds: zone.secondsFromGMT(for: instant))
+    }
+
+    static func utcOffsetString(seconds: Int) -> String {
+        guard seconds != 0 else { return "UTC" }
+        let minutes = abs(seconds) / 60
+        let sign = seconds < 0 ? "−" : "+"
+        let fraction = minutes % 60
+        let suffix = fraction == 0 ? "" : String(format: ":%02d", fraction)
+        return "UTC\(sign)\(minutes / 60)\(suffix)"
+    }
+
     func date(with sliderValue: Int, displayType: TimezoneData.DateDisplayType) -> String {
         guard let relativeDayPreference = store.retrieve(key: UserDefaultKeys.relativeDateKey) as? NSNumber else {
             assertionFailure("Data was unexpectedly nil")
             return UserDefaultKeys.emptyString
         }
 
-        if relativeDayPreference.intValue == 3 {
-            return UserDefaultKeys.emptyString
+        guard displayType == .panel else {
+            if relativeDayPreference.intValue == 3 { return "" }
+            return shortWeekdayText(timezoneDate(with: sliderValue, Calendar(identifier: .gregorian)))
         }
+        guard let zone = TimeZone(identifier: dataObject.timezone()) else { return "" }
+        let instant = Date().addingTimeInterval(TimeInterval(sliderValue) * 60)
+        return Self.cardDate(at: instant, zone: zone, localZone: .current, mode: relativeDayPreference.intValue,
+                             locale: InterfaceLanguage.panelDateLocale)
+    }
 
-        var currentCalendar = Calendar(identifier: .gregorian)
-        currentCalendar.locale = Locale.autoupdatingCurrent
-
-        let convertedDate = timezoneDate(with: sliderValue, currentCalendar)
-
-        if displayType == .panel {
-            // Yesterday, tomorrow, etc
-            if relativeDayPreference.intValue == 0 {
-                let localFormatter = DateFormatterManager.localizedSimpleFormatter("EEEE")
-                let local = localFormatter.date(from: localeDate(with: "EEEE"))
-
-                // Gets local week day number and timezone's week day number for comparison
-                let weekDay = currentCalendar.component(.weekday, from: local!)
-                let timezoneWeekday = currentCalendar.component(.weekday, from: convertedDate)
-
-                if weekDay == timezoneWeekday + 1 {
-                    return "Yesterday\(timeDifference())"
-                } else if weekDay == timezoneWeekday {
-                    return "Today\(timeDifference())"
-                } else if weekDay + 1 == timezoneWeekday || weekDay - 6 == timezoneWeekday {
-                    return "Tomorrow\(timeDifference())"
-                } else {
-                    return "\(weekdayText(from: convertedDate))\(timeDifference())"
-                }
+    static func cardDate(at instant: Date, zone: TimeZone, localZone: TimeZone, mode: Int, locale: Locale) -> String {
+        let targetOffset = zone.secondsFromGMT(for: instant)
+        let localOffset = localZone.secondsFromGMT(for: instant)
+        let difference = hourDifference((targetOffset - localOffset) / 60)
+        let label: String
+        switch mode {
+        case 0:
+            // Compare the two civil dates on a common calendar, including across year boundaries.
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = .gmt
+            let localDay = calendar.startOfDay(for: instant.addingTimeInterval(TimeInterval(localOffset)))
+            let targetDay = calendar.startOfDay(for: instant.addingTimeInterval(TimeInterval(targetOffset)))
+            switch calendar.dateComponents([.day], from: localDay, to: targetDay).day {
+            case -1: label = "Yesterday".localized()
+            case 0: label = "Today".localized()
+            case 1: label = "Tomorrow".localized()
+            default: label = instant.formatter(with: "EEE", timeZone: zone.identifier, locale: locale)
             }
-
-            // Day name: Thursday, Friday etc
-            if relativeDayPreference.intValue == 1 {
-                return "\(weekdayText(from: convertedDate))\(timeDifference())"
-            }
-
-            // Date in mmm/dd
-            if relativeDayPreference.intValue == 2 {
-                return "\(todaysDate(with: sliderValue))\(timeDifference())"
-            }
-
-            let errorDictionary: [String: Any] = ["Timezone": dataObject.timezone(),
-                                                  "Current Locale": Locale.autoupdatingCurrent.identifier,
-                                                  "Slider Value": sliderValue,
-                                                  "Today's Date": Date()]
-            Logger.log(object: errorDictionary, for: "Unable to get date")
-
-            return "Error"
-
-        } else {
-            return "\(shortWeekdayText(convertedDate))"
+        case 1:
+            label = instant.formatter(with: "EEE", timeZone: zone.identifier, locale: locale)
+        case 2:
+            let format = locale.language.languageCode == .chinese ? "M月d日" : "MMM d"
+            label = instant.formatter(with: format, timeZone: zone.identifier, locale: locale)
+        default: return ""
         }
+        return label + ", " + difference
     }
 
     // Returns shortened weekday given a date
@@ -271,11 +272,11 @@ extension TimezoneDataOperations {
         return localizedFormatter.string(from: date)
     }
 
-    // Returns proper weekday given a date
-    // For eg. Thursday, Sunday, Friday etc
-    private func weekdayText(from date: Date) -> String {
-        let dateFormatter = DateFormatterManager.localizedFormatter(with: "EEEE", for: TimeZone.current.identifier)
-        return dateFormatter.string(from: date)
+    private static func hourDifference(_ minutes: Int) -> String {
+        let magnitude = abs(minutes)
+        let sign = minutes < 0 ? "-" : "+"
+        let fraction = magnitude % 60
+        return sign + String(magnitude / 60) + "h" + (fraction == 0 ? "" : " " + String(fraction) + "m")
     }
 
     // Exposed to public for tests!
@@ -408,7 +409,8 @@ extension TimezoneDataOperations {
                                                                      to: Date(),
                                                                      options: .matchFirst)
 
-        let date = newDate!.formatter(with: "MMM d", timeZone: dataObject.timezone(), locale: locale)
+        let format = locale.language.languageCode == .chinese ? "M月d日" : "MMM d"
+        let date = newDate!.formatter(with: format, timeZone: dataObject.timezone(), locale: locale)
 
         return date
     }

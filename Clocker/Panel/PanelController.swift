@@ -5,8 +5,9 @@ import CoreLoggerKit
 
 class PanelController: ParentPanelController {
     @objc dynamic var hasActivePanel: Bool = false
+    private(set) var isPinned = false
+    private var unpinnedHidesOnDeactivate = true
     
-    @IBOutlet var backgroundView: BackgroundPanelView!
     
     override func windowDidLoad() {
         super.windowDidLoad()
@@ -21,15 +22,16 @@ class PanelController: ParentPanelController {
         window?.setAccessibilityIdentifier("Clocker Panel")
         // Otherwise, the panel can be dragged around while we try to scroll through the modern slider
         window?.isMovableByWindowBackground = false
+        window?.isMovable = false
         
         if let panel = window {
+            unpinnedHidesOnDeactivate = panel.hidesOnDeactivate
             panel.acceptsMouseMovedEvents = true
             panel.level = .popUpMenu
             panel.isOpaque = false
             panel.backgroundColor = NSColor.clear
         }
         
-        mainTableView.registerForDraggedTypes([.dragSession])
         
         super.updatePanelColor()
         
@@ -42,22 +44,22 @@ class PanelController: ParentPanelController {
         }
     }
     
-    func setFrameTheNewWay(_ rect: NSRect, _ maxX: CGFloat) {
-        // Calculate window's top left point.
-        // First, center window under status item.
-        let width = (window?.frame)!.width
-        var xPoint = CGFloat(roundf(Float(rect.midX - width / 2)))
-        let yPoint = CGFloat(rect.minY - 2)
-        let kMinimumSpaceBetweenWindowAndScreenEdge: CGFloat = 10
-        
-        if xPoint + width + kMinimumSpaceBetweenWindowAndScreenEdge > maxX {
-            xPoint = maxX - width - kMinimumSpaceBetweenWindowAndScreenEdge
-        }
-        
-        window?.setFrameTopLeftPoint(NSPoint(x: xPoint, y: yPoint))
-        window?.invalidateShadow()
+    private func positionPanel(below statusItemFrame: NSRect, on screenFrame: NSRect) {
+        guard let window else { return }
+
+        let screenInset: CGFloat = 10
+        let centeredX = (statusItemFrame.midX - window.frame.width / 2).rounded()
+        let minimumX = screenFrame.minX + screenInset
+        let maximumX = max(minimumX, screenFrame.maxX - window.frame.width - screenInset)
+        let x = min(max(centeredX, minimumX), maximumX)
+        window.setFrameTopLeftPoint(NSPoint(x: x, y: statusItemFrame.minY - 2))
+
+        let screenAnchor = NSPoint(x: statusItemFrame.midX, y: statusItemFrame.minY)
+        let windowAnchor = window.convertPoint(fromScreen: screenAnchor)
+        backgroundView.arrowX = backgroundView.convert(windowAnchor, from: nil).x
+        window.invalidateShadow()
     }
-    
+
     func open() {
         PerfLogger.startMarker("Open")
         
@@ -71,31 +73,8 @@ class PanelController: ParentPanelController {
         
         setupUpcomingEventViewCollectionViewIfNeccesary()
         
-        if DataStore.shared().timezones().isEmpty || DataStore.shared().shouldDisplay(.futureSlider) == false {
-            modernContainerView.isHidden = true
-        } else if let value = DataStore.shared().retrieve(key: UserDefaultKeys.displayFutureSliderKey) as? NSNumber, modernContainerView != nil {
-            if value.intValue == 1 {
-                modernContainerView.isHidden = true
-            } else if value.intValue == 0 {
-                modernContainerView.isHidden = false
-            }
-        }
-        
-        // Reset future slider value to zero
-        closestQuarterTimeRepresentation = findClosestQuarterTimeApproximation()
-        modernSliderLabel.stringValue = "Time Scroller"
-        resetModernSliderButton.isHidden = true
-        
-        if modernSlider != nil {
-            let indexPaths: Set<IndexPath> = Set([IndexPath(item: modernSlider.numberOfItems(inSection: 0) / 2, section: 0)])
-            modernSlider.scrollToItems(at: indexPaths, scrollPosition: .centeredHorizontally)
-        }
-        
-        goForwardButton.alphaValue = 0
-        goBackwardsButton.alphaValue = 0
-        
-        setTimezoneDatasourceSlider(sliderValue: 0)
-        
+        centerTimeScroller()
+
         reviewView.isHidden = !ReviewController.canPrompt()
         
         reviewView.layer?.backgroundColor = NSColor.clear.cgColor
@@ -128,37 +107,15 @@ class PanelController: ParentPanelController {
             return
         }
         
-        var statusBackgroundWindow = appDelegate.statusItemForPanel().statusItem.button?.window
-        var statusView = appDelegate.statusItemForPanel().statusItem.button
-        
-        // This below is a better way than actually checking if the menubar compact mode is set.
-        if statusBackgroundWindow == nil || statusView == nil {
-            statusBackgroundWindow = appDelegate.statusItemForPanel().statusItem.button?.window
-            statusView = appDelegate.statusItemForPanel().statusItem.button
-        }
-        
-        if let statusWindow = statusBackgroundWindow,
-           let statusButton = statusView
-        {
-            var statusItemFrame = statusWindow.convertToScreen(statusButton.frame)
-            var statusItemScreen = NSScreen.main
-            var testPoint = statusItemFrame.origin
-            testPoint.y -= 100
-            
-            for screen in NSScreen.screens where screen.frame.contains(testPoint) {
-                statusItemScreen = screen
-                break
-            }
-            
-            let screenMaxX = (statusItemScreen?.frame)!.maxX
-            let minY = statusItemFrame.origin.y < (statusItemScreen?.frame)!.maxY ?
-            statusItemFrame.origin.y :
-            (statusItemScreen?.frame)!.maxY
-            statusItemFrame.origin.y = minY
-            
-            setFrameTheNewWay(statusItemFrame, screenMaxX)
-            PerfLogger.endMarker("Set Panel Frame")
-        }
+        guard let statusButton = appDelegate.statusItemForPanel().statusItem.button,
+              let statusWindow = statusButton.window,
+              let screen = statusWindow.screen ?? NSScreen.main else { return }
+
+        let buttonFrame = statusButton.convert(statusButton.bounds, to: nil)
+        var statusItemFrame = statusWindow.convertToScreen(buttonFrame)
+        statusItemFrame.origin.y = min(statusItemFrame.minY, screen.frame.maxY)
+        positionPanel(below: statusItemFrame, on: screen.frame)
+        PerfLogger.endMarker("Set Panel Frame")
     }
     
     private func log() {
@@ -285,9 +242,27 @@ class PanelController: ParentPanelController {
         parentTimer = nil
     }
     
+    func setPinned(_ pinned: Bool) {
+        let shouldPin = pinned && hasActivePanel && window?.isVisible == true
+        guard isPinned != shouldPin || keepOnTopButton?.state != (shouldPin ? .on : .off) else { return }
+
+        isPinned = shouldPin
+        window?.hidesOnDeactivate = shouldPin ? false : unpinnedHidesOnDeactivate
+        window?.level = shouldPin ? .floating : .popUpMenu
+        keepOnTopButton?.state = shouldPin ? .on : .off
+        refreshKeepOnTopButton()
+    }
+
     func setActivePanel(newValue: Bool) {
         hasActivePanel = newValue
-        hasActivePanel ? open() : minimize()
+        if newValue {
+            open()
+        } else {
+            setPinned(false)
+            let appDelegate = NSApplication.shared.delegate as? AppDelegate
+            appDelegate?.statusItemForPanel().statusItem.button?.state = .off
+            minimize()
+        }
     }
     
     class func panel() -> PanelController? {
@@ -373,6 +348,8 @@ extension PanelController: NSWindowDelegate {
     }
     
     func windowDidResignKey(_: Notification) {
+        guard !isPinned else { return }
+
         parentTimer = nil
         
         if let isVisible = window?.isVisible, isVisible == true {

@@ -4,8 +4,9 @@ import Cocoa
 
 class FloatingWindowController: ParentPanelController {
     private var repeater: Repeater?
+    private var isShakingForAttention = false
 
-    static var sharedWindow = FloatingWindowController(windowNibName: NSNib.Name.floatingWindowIdentifier)
+    static var sharedWindow = FloatingWindowController(windowNibName: .panel)
 
     override func windowDidLoad() {
         super.windowDidLoad()
@@ -21,6 +22,11 @@ class FloatingWindowController: ParentPanelController {
         super.awakeFromNib()
         setup()
         windowFrameAutosaveName = NSWindow.FrameAutosaveName("FloatingWindowAutoSave")
+        if let window, window.frame.width != 300 {
+            var frame = window.frame
+            frame.size.width = 300
+            window.setFrame(frame, display: false)
+        }
         dateFormatter = DateFormatter()
         dateFormatter.locale = Locale(identifier: "en_US")
 
@@ -33,13 +39,23 @@ class FloatingWindowController: ParentPanelController {
 
         updateDefaultPreferences()
 
-        mainTableView.registerForDraggedTypes([.dragSession])
 
         reviewView.isHidden = !showReviewCell
 
-        reviewView.layer?.backgroundColor = Themer.shared().mainBackgroundColor().cgColor
 
         mainTableView.setAccessibility("FloatingTableView")
+    }
+
+    override func setScrollViewConstraint() {
+        super.setScrollViewConstraint()
+
+        guard let window, let screen = window.screen ?? NSScreen.main else { return }
+        var maximumFrame = window.frame
+        maximumFrame.size.height = min(window.maxSize.height, screen.visibleFrame.height)
+        let contentHeight = window.contentRect(forFrameRect: maximumFrame).height
+        let controlsHeight = max(0, stackView.fittingSize.height - scrollViewHeight.constant)
+        let availableListHeight = max(1, contentHeight - controlsHeight - panelContentTopInset.constant)
+        scrollViewHeight.constant = min(scrollViewHeight.constant, availableListHeight)
     }
 
     override func updatePanelColor() {
@@ -114,14 +130,18 @@ class FloatingWindowController: ParentPanelController {
     }
 
     private func setup() {
-        window?.contentView?.wantsLayer = true
-        window?.titlebarAppearsTransparent = true
-        window?.titleVisibility = .hidden
-        window?.contentView?.layer?.cornerRadius = 20
-        window?.contentView?.layer?.masksToBounds = true
-        window?.isOpaque = false
-        window?.backgroundColor = NSColor.clear
-        window?.collectionBehavior = .canJoinAllSpaces
+        guard let window else { return }
+
+        window.styleMask.formUnion([.titled, .closable, .resizable])
+        window.titleVisibility = .hidden
+        window.titlebarAppearsTransparent = true
+        window.titlebarSeparatorStyle = .none
+        backgroundView.drawsMenuBarOutline = false
+        window.isMovableByWindowBackground = true
+        window.minSize = NSSize(width: 300, height: 50)
+        window.maxSize = NSSize(width: 300, height: 800)
+        window.collectionBehavior = .canJoinAllSpaces
+        panelContentTopInset.constant = 8
     }
 
     func startWindowTimer() {
@@ -135,9 +155,41 @@ class FloatingWindowController: ParentPanelController {
         super.dismissRowActions()
     }
 
+    func shakeForAttention() {
+        guard !isShakingForAttention,
+              !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion,
+              let window, window.isVisible else { return }
+
+        isShakingForAttention = true
+        let origin = window.frame.origin
+        Task { @MainActor in
+            var lastOrigin = origin
+            defer {
+                if window.frame.origin == lastOrigin {
+                    window.setFrameOrigin(origin)
+                }
+                isShakingForAttention = false
+            }
+
+            let steps = 14
+            for step in 1..<steps {
+                try? await Task.sleep(for: .milliseconds(16))
+                guard window.isVisible, window.frame.origin == lastOrigin else { return }
+                let progress = Double(step) / Double(steps)
+                let offset = 6 * sin(progress * 4 * .pi) * (1 - progress)
+                window.setFrameOrigin(NSPoint(x: origin.x + offset, y: origin.y))
+                lastOrigin = window.frame.origin
+            }
+        }
+    }
+
     override func showWindow(_: Any?) {
         super.showWindow(nil)
+        updateDefaultPreferences()
+        updateTimeScrollerVisibility()
+        centerTimeScroller()
         determineUpcomingViewVisibility()
+        setScrollViewConstraint()
     }
 }
 

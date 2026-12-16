@@ -2,55 +2,60 @@
 
 import Cocoa
 
-struct BackgroundPanelConstants {
-    static let kArrowHeight: CGFloat = 4
-    static let kCornerRadius: CGFloat = 8
-    static let kBorderWidth: CGFloat = 1
-}
-
 class BackgroundPanelView: NSView {
-    private var arrowX: CGFloat = -1
-    private var trackingArea: NSTrackingArea?
+    private static let arrowHeight: CGFloat = 7
+    private static let arrowHalfWidth: CGFloat = 7
+    private static let cornerRadius: CGFloat = 8
+    private static let borderWidth: CGFloat = 1
+
+    var drawsMenuBarOutline = true {
+        didSet { needsDisplay = true }
+    }
+
+    var arrowX: CGFloat? {
+        didSet { needsDisplay = true }
+    }
 
     override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)
 
+        let themer = Themer.shared()
+        guard drawsMenuBarOutline else {
+            themer.mainBackgroundColor().setFill()
+            dirtyRect.fill()
+            return
+        }
+
         NSColor.clear.set()
         bounds.fill(using: .copy)
 
-        var rect = bounds.insetBy(dx: 1, dy: 0)
-        rect.origin.y = BackgroundPanelConstants.kBorderWidth
-        rect.size.height -= (BackgroundPanelConstants.kArrowHeight + (2 * BackgroundPanelConstants.kBorderWidth))
-
-        let rectPath = NSBezierPath(roundedRect: rect,
-                                    xRadius: BackgroundPanelConstants.kCornerRadius,
-                                    yRadius: BackgroundPanelConstants.kCornerRadius)
-
-        // Append the arrow to the body if its right ege is inside
-        // the right edge of the body (taking into account the corner
-        // radius).
-
-        let curveOffset: CGFloat = 5
-        let arrowMidX = frame.midX
-        let arrowRightEdge = arrowMidX + curveOffset + BackgroundPanelConstants.kArrowHeight
-        let bodyRightEdge = rect.maxX - BackgroundPanelConstants.kCornerRadius
-
-        if arrowRightEdge < bodyRightEdge {
-            let arrowPath = NSBezierPath()
-            let xOrdinate = arrowMidX - BackgroundPanelConstants.kArrowHeight - curveOffset
-            let yOrdinate = frame.height - BackgroundPanelConstants.kArrowHeight - BackgroundPanelConstants.kBorderWidth
-            arrowPath.move(to: NSPoint(x: xOrdinate, y: yOrdinate))
-            arrowPath.relativeCurve(to: NSPoint(x: BackgroundPanelConstants.kArrowHeight + curveOffset,
-                                                y: BackgroundPanelConstants.kBorderWidth),
-                                    controlPoint1: NSPoint(x: curveOffset, y: 0),
-                                    controlPoint2: NSPoint(x: BackgroundPanelConstants.kArrowHeight, y: BackgroundPanelConstants.kArrowHeight))
+        let rect = bounds.insetBy(dx: Self.borderWidth, dy: Self.borderWidth)
+        let top = rect.maxY - (arrowX == nil ? 0 : Self.arrowHeight)
+        let cornerRadius = Self.cornerRadius
+        let outline = NSBezierPath()
+        outline.move(to: NSPoint(x: rect.minX + cornerRadius, y: top))
+        if let arrowX {
+            let arrowInset = cornerRadius + Self.arrowHalfWidth
+            let center = min(max(arrowX, rect.minX + arrowInset), rect.maxX - arrowInset)
+            outline.line(to: NSPoint(x: center - Self.arrowHalfWidth, y: top))
+            outline.line(to: NSPoint(x: center, y: rect.maxY))
+            outline.line(to: NSPoint(x: center + Self.arrowHalfWidth, y: top))
         }
+        outline.appendArc(from: NSPoint(x: rect.maxX, y: top),
+                          to: NSPoint(x: rect.maxX, y: rect.minY), radius: cornerRadius)
+        outline.appendArc(from: NSPoint(x: rect.maxX, y: rect.minY),
+                          to: NSPoint(x: rect.minX, y: rect.minY), radius: cornerRadius)
+        outline.appendArc(from: NSPoint(x: rect.minX, y: rect.minY),
+                          to: NSPoint(x: rect.minX, y: top), radius: cornerRadius)
+        outline.appendArc(from: NSPoint(x: rect.minX, y: top),
+                          to: NSPoint(x: rect.maxX, y: top), radius: cornerRadius)
+        outline.close()
 
-        Themer.shared().mainBackgroundColor().setFill()
-
-        rectPath.lineWidth = 2 * BackgroundPanelConstants.kBorderWidth
-        rectPath.stroke()
-        rectPath.fill()
+        themer.mainBackgroundColor().setFill()
+        outline.fill()
+        themer.panelCardBorderColor().setStroke()
+        outline.lineWidth = Self.borderWidth
+        outline.stroke()
     }
 
     override var allowsVibrancy: Bool {

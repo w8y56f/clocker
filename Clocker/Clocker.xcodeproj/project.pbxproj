@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		C10C0000000000000000000A /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = C10C0000000000000000000B; };
 		3508CC942599FFEC000E3530 /* MenubarTitleProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3508CC932599FFEC000E3530 /* MenubarTitleProvider.swift */; };
 		3508CC9A259A0001000E3530 /* StatusItemView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3508CC99259A0001000E3530 /* StatusItemView.swift */; };
 		3508CC9F259A000E000E3530 /* StatusItemHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3508CC9E259A000E000E3530 /* StatusItemHandler.swift */; };
@@ -108,7 +109,6 @@
 		35C36F662259DF4C002FA5C6 /* UpcomingEventView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35C36F642259DF4C002FA5C6 /* UpcomingEventView.swift */; };
 		35C36F672259DF4C002FA5C6 /* ReviewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35C36F652259DF4C002FA5C6 /* ReviewController.swift */; };
 		35C36F692259DF55002FA5C6 /* TextViewWithPlaceholder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35C36F682259DF55002FA5C6 /* TextViewWithPlaceholder.swift */; };
-		35C36F6B2259E0E1002FA5C6 /* FloatingWindow.xib in Resources */ = {isa = PBXBuildFile; fileRef = 35C36F6A2259E0E1002FA5C6 /* FloatingWindow.xib */; };
 		35C36F6F2259E185002FA5C6 /* CustomSliderCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35C36F6C2259E185002FA5C6 /* CustomSliderCell.swift */; };
 		35C36F702259E185002FA5C6 /* BackgroundPanelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35C36F6D2259E185002FA5C6 /* BackgroundPanelView.swift */; };
 		35C36F712259E185002FA5C6 /* NoTimezoneView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35C36F6E2259E185002FA5C6 /* NoTimezoneView.swift */; };
@@ -169,6 +169,7 @@
 		9AC678E41C1ABAB9003B4F6B /* QuartzCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9AC678E31C1ABAB9003B4F6B /* QuartzCore.framework */; settings = {ATTRIBUTES = (Weak, ); }; };
 		9ACB31401EDA994200F3E1D3 /* ShortcutRecorder.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9ACB313F1EDA994200F3E1D3 /* ShortcutRecorder.framework */; };
 		9ACF469D1DCBD45200C49B51 /* Quartz.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9ACF469C1DCBD45200C49B51 /* Quartz.framework */; };
+		C10C00000000000000000002 /* zone.tab in Resources */ = {isa = PBXBuildFile; fileRef = C10C00000000000000000001 /* zone.tab */; };
 		9ACF618D231DABAE00F5E51E /* SearchDataSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9ACF618C231DABAE00F5E51E /* SearchDataSource.swift */; };
 		C20839CA21515C1E00C86589 /* ClockerUnitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C20839C921515C1E00C86589 /* ClockerUnitTests.swift */; };
 		C213713420B4FD920024D5A4 /* FloatingWindowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C213713320B4FD920024D5A4 /* FloatingWindowTests.swift */; };
@@ -182,6 +183,10 @@
 		C2D30A8D21025106000BFAEE /* NetworkDisconnectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2D30A8C21025106000BFAEE /* NetworkDisconnectionTests.swift */; };
 		C2F7821B20B70E3700B6CD07 /* AboutUsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2F7821A20B70E3700B6CD07 /* AboutUsTests.swift */; };
 		DD4F7C0913C30F9F00825C6E /* Cocoa.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = DD4F7C0813C30F9F00825C6E /* Cocoa.framework */; };
+		82D5FE390000000000000006 /* ClockerWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82D5FE390000000000000001; };
+		82D5FE390000000000000007 /* WidgetLocations.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82D5FE390000000000000002; };
+		82D5FE390000000000000008 /* WidgetLocations.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82D5FE390000000000000002; };
+		82D5FE390000000000000009 /* ClockerWidget.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 82D5FE390000000000000005; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -227,6 +232,13 @@
 			remoteGlobalIDString = DD4F7C0313C30F9F00825C6E;
 			remoteInfo = Clocker;
 		};
+		82D5FE39000000000000000D /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = DD4F7BFB13C30F9F00825C6E /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 82D5FE39000000000000000F;
+			remoteInfo = ClockerWidget;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -251,6 +263,15 @@
 				9A5E75E5204CC39700119939 /* ShortcutRecorder.framework in Embed Frameworks */,
 			);
 			name = "Embed Frameworks";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		82D5FE39000000000000000C /* Embed App Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (82D5FE390000000000000009 /* ClockerWidget.appex in Embed App Extensions */, );
+			name = "Embed App Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXCopyFilesBuildPhase section */
@@ -348,7 +369,6 @@
 		35C36F642259DF4C002FA5C6 /* UpcomingEventView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = UpcomingEventView.swift; sourceTree = "<group>"; };
 		35C36F652259DF4C002FA5C6 /* ReviewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ReviewController.swift; sourceTree = "<group>"; };
 		35C36F682259DF55002FA5C6 /* TextViewWithPlaceholder.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = TextViewWithPlaceholder.swift; sourceTree = "<group>"; };
-		35C36F6A2259E0E1002FA5C6 /* FloatingWindow.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; path = FloatingWindow.xib; sourceTree = "<group>"; };
 		35C36F6C2259E185002FA5C6 /* CustomSliderCell.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CustomSliderCell.swift; sourceTree = "<group>"; };
 		35C36F6D2259E185002FA5C6 /* BackgroundPanelView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = BackgroundPanelView.swift; sourceTree = "<group>"; };
 		35C36F6E2259E185002FA5C6 /* NoTimezoneView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = NoTimezoneView.swift; sourceTree = "<group>"; };
@@ -444,6 +464,7 @@
 		9AC678E31C1ABAB9003B4F6B /* QuartzCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = QuartzCore.framework; path = System/Library/Frameworks/QuartzCore.framework; sourceTree = SDKROOT; };
 		9ACB313F1EDA994200F3E1D3 /* ShortcutRecorder.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ShortcutRecorder.framework; path = "../../../../Library/Developer/Xcode/DerivedData/Clocker-ewkrwqfbimlgoicxkolbqepjsbcy/Build/Products/Release/ShortcutRecorder.framework"; sourceTree = "<group>"; };
 		9ACF469C1DCBD45200C49B51 /* Quartz.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Quartz.framework; path = System/Library/Frameworks/Quartz.framework; sourceTree = SDKROOT; };
+		C10C00000000000000000001 /* zone.tab */ = {isa = PBXFileReference; lastKnownFileType = text; path = zone.tab; sourceTree = "<group>"; };
 		9ACF618C231DABAE00F5E51E /* SearchDataSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchDataSource.swift; sourceTree = "<group>"; };
 		9AFCC7FC1FD668FF00509B9C /* ClockerHelper.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ClockerHelper.entitlements; sourceTree = "<group>"; };
 		C20839C721515C1E00C86589 /* ClockerUnitTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ClockerUnitTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -465,6 +486,11 @@
 		DD4F7C0413C30F9F00825C6E /* Clocker.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Clocker.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		DD4F7C0813C30F9F00825C6E /* Cocoa.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Cocoa.framework; path = System/Library/Frameworks/Cocoa.framework; sourceTree = SDKROOT; };
 		DD4F7C0B13C30F9F00825C6E /* AppKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AppKit.framework; path = System/Library/Frameworks/AppKit.framework; sourceTree = SDKROOT; };
+		82D5FE390000000000000001 /* ClockerWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClockerWidget.swift; sourceTree = "<group>"; };
+		82D5FE390000000000000002 /* WidgetLocations.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetLocations.swift; sourceTree = "<group>"; };
+		82D5FE390000000000000003 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		82D5FE390000000000000004 /* ClockerWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ClockerWidget.entitlements; sourceTree = "<group>"; };
+		82D5FE390000000000000005 /* ClockerWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ClockerWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -513,6 +539,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C10C0000000000000000000A /* Sparkle in Frameworks */,
 				3531F80F26938D7700DF0111 /* PromisesObjC.framework in Frameworks */,
 				3531F80C26938D7700DF0111 /* FirebaseDatabase.framework in Frameworks */,
 				9A0A1C8C20903DBD0012003B /* CoreLocation.framework in Frameworks */,
@@ -687,7 +714,6 @@
 				35C36F6D2259E185002FA5C6 /* BackgroundPanelView.swift */,
 				35C36F6C2259E185002FA5C6 /* CustomSliderCell.swift */,
 				35C36F6E2259E185002FA5C6 /* NoTimezoneView.swift */,
-				35C36F6A2259E0E1002FA5C6 /* FloatingWindow.xib */,
 				35C36F562259DD8A002FA5C6 /* Panelr.swift */,
 				35C36F542259DD8A002FA5C6 /* PanelTableView.swift */,
 				35C36F552259DD8A002FA5C6 /* TimezoneCellView.swift */,
@@ -803,6 +829,7 @@
 				9AB6F1682259D26400A44663 /* Models */,
 				9AB6F1602259D1B000A44663 /* PreferencesDataSource.swift */,
 				9AB6F15F2259D1B000A44663 /* PreferencesViewController.swift */,
+				C10C00000000000000000001 /* zone.tab */,
 				9ACF618C231DABAE00F5E51E /* SearchDataSource.swift */,
 			);
 			path = General;
@@ -935,6 +962,7 @@
 				DD4F7C0713C30F9F00825C6E /* Frameworks */,
 				3531F7EA26936D8800DF0111 /* Firebase.h */,
 				3531F7C026936C6E00DF0111 /* GoogleService-Info.plist */,
+				82D5FE39000000000000000A /* ClockerWidget */,
 				DD4F7C0513C30F9F00825C6E /* Products */,
 				9AEF66812693A6270036142F /* Recovered References */,
 			);
@@ -944,6 +972,7 @@
 			isa = PBXGroup;
 			children = (
 				DD4F7C0413C30F9F00825C6E /* Clocker.app */,
+				82D5FE390000000000000005 /* ClockerWidget.appex */,
 				9A7547D01F184DC3004705EF /* ClockerHelper.app */,
 				C2BFE3E32049F82300825BE5 /* ClockerUITests.xctest */,
 				C20839C721515C1E00C86589 /* ClockerUnitTests.xctest */,
@@ -986,6 +1015,12 @@
 				DD4F7C0813C30F9F00825C6E /* Cocoa.framework */,
 			);
 			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		82D5FE39000000000000000A /* ClockerWidget */ = {
+			isa = PBXGroup;
+			children = (82D5FE390000000000000001, 82D5FE390000000000000002, 82D5FE390000000000000003, 82D5FE390000000000000004, );
+			path = ClockerWidget;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -1048,21 +1083,25 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = DD4F7C2213C30F9F00825C6E /* Build configuration list for PBXNativeTarget "Clocker" */;
 			buildPhases = (
+				82D5FE390000000000000014 /* Write Build Revision */,
 				DD4F7C0013C30F9F00825C6E /* Sources */,
 				DD4F7C0113C30F9F00825C6E /* Frameworks */,
 				DD4F7C0213C30F9F00825C6E /* Resources */,
 				9A20A0711C4E808500FB45AB /* Login Item Helper */,
 				9A5E75EC204CC39700119939 /* Embed Frameworks */,
+				82D5FE39000000000000000C /* Embed App Extensions */,
 				3531F7F326936F5000DF0111 /* ShellScript */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				82D5FE39000000000000000E /* PBXTargetDependency */,
 				9A5E75E7204CC39700119939 /* PBXTargetDependency */,
 				9A5E75EB204CC39700119939 /* PBXTargetDependency */,
 			);
 			name = Clocker;
 			packageProductDependencies = (
+				C10C0000000000000000000B /* Sparkle */,
 				35B2FEBF259A186F005DA84D /* StartupKit */,
 				35B2FEDC259A2291005DA84D /* CoreLoggerKit */,
 				35B2FEF0259A2DB1005DA84D /* CoreModelKit */,
@@ -1070,6 +1109,17 @@
 			productName = Popup;
 			productReference = DD4F7C0413C30F9F00825C6E /* Clocker.app */;
 			productType = "com.apple.product-type.application";
+		};
+		82D5FE39000000000000000F /* ClockerWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 82D5FE390000000000000010 /* Build configuration list for ClockerWidget */;
+			buildPhases = (82D5FE39000000000000000B /* Sources */, );
+			buildRules = ();
+			dependencies = ();
+			name = ClockerWidget;
+			productName = ClockerWidget;
+			productReference = 82D5FE390000000000000005 /* ClockerWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -1148,6 +1198,7 @@
 			mainGroup = DD4F7BF913C30F9F00825C6E;
 			productRefGroup = DD4F7C0513C30F9F00825C6E /* Products */;
 			projectDirPath = "";
+			packageReferences = (C10C0000000000000000000C /* Sparkle */);
 			projectReferences = (
 				{
 					ProductGroup = 9A86E2B61CE04F1600547EE7 /* Products */;
@@ -1157,6 +1208,7 @@
 			projectRoot = "";
 			targets = (
 				DD4F7C0313C30F9F00825C6E /* Clocker */,
+				82D5FE39000000000000000F /* ClockerWidget */,
 				9A7547CF1F184DC3004705EF /* ClockerHelper */,
 				C2BFE3E22049F82300825BE5 /* ClockerUITests */,
 				C20839C621515C1E00C86589 /* ClockerUnitTests */,
@@ -1223,7 +1275,7 @@
 				35C36F912259EAF4002FA5C6 /* Preferences.storyboard in Resources */,
 				9AB89E031CE97A4900EC8EB1 /* Media.xcassets in Resources */,
 				9A13BAD61CA87F08007C6CBE /* Panel.xib in Resources */,
-				35C36F6B2259E0E1002FA5C6 /* FloatingWindow.xib in Resources */,
+				C10C00000000000000000002 /* zone.tab in Resources */,
 				3531F7C226936C6E00DF0111 /* GoogleService-Info.plist in Resources */,
 				35C36F17225961DA002FA5C6 /* DateTools.bundle in Resources */,
 				35C36EF322595F14002FA5C6 /* WelcomeView.xib in Resources */,
@@ -1254,6 +1306,18 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "\"$SRCROOT/run\"\n";
+		};
+		82D5FE390000000000000014 /* Write Build Revision */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = ();
+			inputPaths = ("$(SRCROOT)/write-build-revision.sh", );
+			name = "Write Build Revision";
+			outputPaths = ("$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/ClockerBuildRevision.txt", );
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "/bin/sh \"$SRCROOT/write-build-revision.sh\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -1380,9 +1444,16 @@
 				35C36F592259DD8A002FA5C6 /* TimezoneCellView.swift in Sources */,
 				35C36F15225961DA002FA5C6 /* TimeChunk.swift in Sources */,
 				35C36F482259D892002FA5C6 /* NetworkManager.swift in Sources */,
+				82D5FE390000000000000008 /* WidgetLocations.swift in Sources */,
 				9A8605AE1BEC148400A810A4 /* main.m in Sources */,
 				3579765E2680208C009DDA6E /* ParentPanelController+ModernSlider.swift in Sources */,
 			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		82D5FE39000000000000000B /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (82D5FE390000000000000006 /* ClockerWidget.swift in Sources */, 82D5FE390000000000000007 /* WidgetLocations.swift in Sources */, );
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
@@ -1408,6 +1479,7 @@
 			target = DD4F7C0313C30F9F00825C6E /* Clocker */;
 			targetProxy = C2BFE3E82049F82300825BE5 /* PBXContainerItemProxy */;
 		};
+		82D5FE39000000000000000E /* PBXTargetDependency */ = {isa = PBXTargetDependency; target = 82D5FE39000000000000000F /* ClockerWidget */; targetProxy = 82D5FE39000000000000000D /* PBXContainerItemProxy */; };
 /* End PBXTargetDependency section */
 
 /* Begin PBXVariantGroup section */
@@ -1507,6 +1579,10 @@
 		9A5B1A8B1BECDB5B00A77C68 /* Distribution */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CLOCKER_BUNDLE_ID = com.abhishek.Clocker;
+				CLOCKER_WIDGET_APP_GROUP = "$(DEVELOPMENT_TEAM).$(CLOCKER_BUNDLE_ID)";
+				CLOCKER_BUILD_VERSION = 1;
+				CLOCKER_MARKETING_VERSION = 0.9.0;
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_LOCALIZABILITY_NONLOCALIZED = YES;
 				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
@@ -1579,9 +1655,7 @@
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 103;
 				DEFINES_MODULE = YES;
-				DEVELOPMENT_TEAM = "";
 				ENABLE_HARDENED_RUNTIME = YES;
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
@@ -1612,10 +1686,11 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 22.03;
 				ONLY_ACTIVE_ARCH = YES;
 				OTHER_LDFLAGS = "-ObjC";
-				PRODUCT_BUNDLE_IDENTIFIER = com.abhishek.Clocker;
+				CURRENT_PROJECT_VERSION = "$(CLOCKER_BUILD_VERSION)";
+				MARKETING_VERSION = "$(CLOCKER_MARKETING_VERSION)";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(CLOCKER_BUNDLE_ID)";
 				PRODUCT_NAME = Clocker;
 				PROVISIONING_PROFILE = "71701bee-fee7-4927-b6e9-20d9a78ef29c";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -2030,6 +2105,10 @@
 		DD4F7C2013C30F9F00825C6E /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CLOCKER_BUNDLE_ID = com.abhishek.Clocker;
+				CLOCKER_WIDGET_APP_GROUP = "$(DEVELOPMENT_TEAM).$(CLOCKER_BUNDLE_ID)";
+				CLOCKER_BUILD_VERSION = 1;
+				CLOCKER_MARKETING_VERSION = 0.9.0;
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_LOCALIZABILITY_NONLOCALIZED = YES;
 				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
@@ -2084,6 +2163,10 @@
 		DD4F7C2113C30F9F00825C6E /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CLOCKER_BUNDLE_ID = com.abhishek.Clocker;
+				CLOCKER_WIDGET_APP_GROUP = "$(DEVELOPMENT_TEAM).$(CLOCKER_BUNDLE_ID)";
+				CLOCKER_BUILD_VERSION = 1;
+				CLOCKER_MARKETING_VERSION = 0.9.0;
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_LOCALIZABILITY_NONLOCALIZED = YES;
 				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
@@ -2133,6 +2216,7 @@
 		DD4F7C2313C30F9F00825C6E /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CLOCKER_UPDATE_FEED = "http://127.0.0.1:8765/appcast.xml";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = "Accent Color";
 				CLANG_ANALYZER_GCD_PERFORMANCE = YES;
@@ -2158,10 +2242,8 @@
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 103;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEFINES_MODULE = YES;
-				DEVELOPMENT_TEAM = "";
 				ENABLE_HARDENED_RUNTIME = YES;
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
@@ -2192,11 +2274,12 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 22.03;
 				ONLY_ACTIVE_ARCH = YES;
 				OTHER_LDFLAGS = "-ObjC";
 				"OTHER_SWIFT_FLAGS[arch=*]" = "-D DEBUG";
-				PRODUCT_BUNDLE_IDENTIFIER = com.abhishek.Clocker;
+				CURRENT_PROJECT_VERSION = "$(CLOCKER_BUILD_VERSION)";
+				MARKETING_VERSION = "$(CLOCKER_MARKETING_VERSION)";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(CLOCKER_BUNDLE_ID)";
 				PRODUCT_NAME = Clocker;
 				PROVISIONING_PROFILE = "";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -2215,6 +2298,7 @@
 		DD4F7C2413C30F9F00825C6E /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CLOCKER_UPDATE_FEED = "https://raw.githubusercontent.com/w8y56f/clocker/master/appcast.xml";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = "Accent Color";
 				CLANG_ANALYZER_GCD_PERFORMANCE = YES;
@@ -2240,9 +2324,7 @@
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 103;
 				DEFINES_MODULE = YES;
-				DEVELOPMENT_TEAM = "";
 				ENABLE_HARDENED_RUNTIME = YES;
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
@@ -2273,11 +2355,12 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 22.03;
 				ONLY_ACTIVE_ARCH = YES;
 				OTHER_LDFLAGS = "-ObjC";
 				"OTHER_SWIFT_FLAGS[arch=*]" = "-D RELEASE";
-				PRODUCT_BUNDLE_IDENTIFIER = com.abhishek.Clocker;
+				CURRENT_PROJECT_VERSION = "$(CLOCKER_BUILD_VERSION)";
+				MARKETING_VERSION = "$(CLOCKER_MARKETING_VERSION)";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(CLOCKER_BUNDLE_ID)";
 				PRODUCT_NAME = Clocker;
 				PROVISIONING_PROFILE = "";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -2290,6 +2373,57 @@
 				WRAPPER_EXTENSION = app;
 			};
 			name = Release;
+		};
+		82D5FE390000000000000011 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = ClockerWidget/ClockerWidget.entitlements;
+				CODE_SIGN_STYLE = Manual;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = ClockerWidget/Info.plist;
+				CURRENT_PROJECT_VERSION = "$(CLOCKER_BUILD_VERSION)";
+				MARKETING_VERSION = "$(CLOCKER_MARKETING_VERSION)";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(CLOCKER_BUNDLE_ID).ClockerWidget";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		82D5FE390000000000000012 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = ClockerWidget/ClockerWidget.entitlements;
+				CODE_SIGN_STYLE = Manual;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = ClockerWidget/Info.plist;
+				CURRENT_PROJECT_VERSION = "$(CLOCKER_BUILD_VERSION)";
+				MARKETING_VERSION = "$(CLOCKER_MARKETING_VERSION)";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(CLOCKER_BUNDLE_ID).ClockerWidget";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		82D5FE390000000000000013 /* Distribution */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = ClockerWidget/ClockerWidget.entitlements;
+				CODE_SIGN_STYLE = Manual;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = ClockerWidget/Info.plist;
+				CURRENT_PROJECT_VERSION = "$(CLOCKER_BUILD_VERSION)";
+				MARKETING_VERSION = "$(CLOCKER_MARKETING_VERSION)";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(CLOCKER_BUNDLE_ID).ClockerWidget";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Distribution;
 		};
 /* End XCBuildConfiguration section */
 
@@ -2344,9 +2478,20 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
 		};
+		82D5FE390000000000000010 /* Build configuration list for ClockerWidget */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (82D5FE390000000000000011 /* Debug */, 82D5FE390000000000000012 /* Release */, 82D5FE390000000000000013 /* Distribution */, );
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
 /* End XCConfigurationList section */
 
+/* Begin XCRemoteSwiftPackageReference section */
+        C10C0000000000000000000C /* Sparkle */ = {isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/sparkle-project/Sparkle"; requirement = {kind = exactVersion; version = 2.10.1; }; };
+/* End XCRemoteSwiftPackageReference section */
+
 /* Begin XCSwiftPackageProductDependency section */
+        C10C0000000000000000000B /* Sparkle */ = {isa = XCSwiftPackageProductDependency; package = C10C0000000000000000000C; productName = Sparkle; };
 		35B2FEBF259A186F005DA84D /* StartupKit */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = StartupKit;

@@ -13,25 +13,65 @@ enum SearchLocation {
     case preferences
 }
 
+private enum CountryIndex {
+    static let zones: [String: String] = {
+        guard let url = Bundle.main.url(forResource: "zone", withExtension: "tab"),
+              let text = try? String(contentsOf: url, encoding: .utf8) else { return [:] }
+        var result: [String: String] = [:]
+        for line in text.split(separator: "\n") where !line.hasPrefix("#") {
+            let fields = line.split(separator: "\t")
+            guard fields.count >= 3 else { continue }
+            result[String(fields[2])] = String(fields[0])
+        }
+        result["Asia/Calcutta"] = result["Asia/Kolkata"]
+        return result
+    }()
+
+    static let names: [String: Set<String>] = {
+        let locales = [Locale(identifier: "en_US"), Locale(identifier: "zh_Hans")]
+        var names: [String: Set<String>] = [
+            "US": ["usa", "united states of america"], "GB": ["uk", "britain", "great britain"],
+            "CN": ["china", "中国"], "KR": ["republic of korea", "南韩"], "KP": ["北韩"],
+        ]
+        for code in Set(zones.values) {
+            for locale in locales {
+                if let name = locale.localizedString(forRegionCode: code) {
+                    names[code, default: []].insert(name.lowercased())
+                }
+            }
+        }
+        return names
+    }()
+
+    static func matches(_ query: String) -> Set<String> {
+        if query == "korea" { return ["KR", "KP"] }
+        let exact = names.filter { $0.key.lowercased() == query || $0.value.contains(query) }
+        if !exact.isEmpty { return Set(exact.keys) }
+        guard query.count >= 3 else { return [] }
+        return Set(names.filter { $0.value.contains { $0.contains(query) } }.keys)
+    }
+}
+
 struct TimezoneMetadata {
     let timezone: NSTimeZone
     let tags: Set<String>
     let formattedName: String
     let abbreviation: String
+    fileprivate var countryCode: String? { CountryIndex.zones[formattedName] }
 }
 
 class SearchDataSource: NSObject {
     private var searchField: NSSearchField!
+    private var matchedCountries = Set<String>()
+    private var resultsChanged = false
     private var finalArray: [RowType] = []
     private var location: SearchLocation = .preferences
     private var dataTask: URLSessionDataTask? = .none
-    private var timezoneMetadataDictionary: [String: [String]] =
-        ["GMT+5:30": ["india", "indian", "kolkata", "calcutta", "mumbai", "delhi", "hyderabad", "noida"],
-         "PST": ["los", "los angeles", "california", "san francisco", "bay area", "pacific standard time"],
-         "PDT": ["los", "los angeles", "california", "san francisco", "bay area", "pacific standard time"],
-         "UTC": ["utc", "universal"],
-         "EST": ["florida", "new york"],
-         "EDT": ["florida", "new york"]]
+    private static let aliases: [String: Set<String>] = [
+        "Asia/Calcutta": ["india", "indian", "kolkata", "calcutta", "mumbai", "delhi", "hyderabad", "noida"],
+        "America/Los_Angeles": ["pst", "pdt", "los angeles", "california", "san francisco", "bay area", "pacific standard time"],
+        "America/New_York": ["est", "edt", "florida", "new york"],
+    ]
 
     private var filteredArray: [TimezoneData] = [] // Filtered results from the Google API
     private var timezoneArray: [TimezoneMetadata] = [] // All timezones
@@ -50,6 +90,7 @@ class SearchDataSource: NSObject {
     }
 
     func setFilteredArrayValue(_ newArray: [TimezoneData]) {
+        resultsChanged = true
         filteredArray = newArray
     }
 
@@ -63,8 +104,7 @@ class SearchDataSource: NSObject {
 
         switch currentRowType {
         case .timezone:
-            let datasource = searchField.stringValue.isEmpty ? timezoneArray : timezoneFilteredArray
-            return datasource[row % datasource.count]
+            return retrieveSelectedTimezone(row)
         case .city:
             if filteredArray.count == 0 {
                 return nil
@@ -107,13 +147,9 @@ class SearchDataSource: NSObject {
                 let abbreviation = timezoneObject.abbreviation()!
                 let identifier = timezoneObject.identifier
                 var tags: Set<String> = [abbreviation.lowercased(), identifier.lowercased()]
-                var extraTags: [String] = []
-                if let tagsPresent = timezoneMetadataDictionary[abbreviation] {
-                    extraTags = tagsPresent
-                }
-
-                extraTags.forEach { tag in
-                    tags.insert(tag)
+                let aliasKey = identifier == "Asia/Kolkata" ? "Asia/Calcutta" : identifier
+                if let aliases = Self.aliases[aliasKey] {
+                    tags.formUnion(aliases)
                 }
 
                 let timezoneIdentifier = NSTimeZone(name: identifier)!
@@ -144,7 +180,8 @@ class SearchDataSource: NSObject {
             addTimezonesIfNeeded(timezoneFilteredArray)
         }
 
-        if changesets != finalArray {
+        defer { resultsChanged = false }
+        if changesets != finalArray || (resultsChanged && !searchField.stringValue.isEmpty) {
             finalArray = changesets
             return true
         }
@@ -153,20 +190,25 @@ class SearchDataSource: NSObject {
     }
 
     func searchTimezones(_ searchString: String) {
-        timezoneFilteredArray = []
-
-        timezoneFilteredArray = timezoneArray.filter { timezoneMetadata -> Bool in
-            let tags = timezoneMetadata.tags
-            for tag in tags where tag.contains(searchString.lowercased()) {
-                return true
-            }
-            return false
+        let query = searchString.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        matchedCountries = CountryIndex.matches(query)
+        let countryOnly = query == "korea" || matchedCountries.contains { code in
+            code.lowercased() == query || CountryIndex.names[code]?.contains(query) == true
         }
+        timezoneFilteredArray = timezoneArray.filter { metadata in
+            if let code = metadata.countryCode, matchedCountries.contains(code) { return true }
+            return !countryOnly && metadata.tags.contains { $0.contains(query) }
+        }
+        if query == "korea", let seoul = timezoneFilteredArray.firstIndex(where: { $0.countryCode == "KR" }) {
+            timezoneFilteredArray.swapAt(0, seoul)
+        }
+        resultsChanged = true
     }
 
     func retrieveSelectedTimezone(_ selectedIndex: Int) -> TimezoneMetadata {
-        return searchField.stringValue.isEmpty == false ? timezoneFilteredArray[selectedIndex % timezoneFilteredArray.count] :
-            timezoneArray[selectedIndex]
+        if searchField.stringValue.isEmpty { return timezoneArray[selectedIndex] }
+        // Remote city results precede the local time zones.
+        return timezoneFilteredArray[selectedIndex - filteredArray.count]
     }
 }
 
@@ -196,11 +238,15 @@ extension SearchDataSource: NSTableViewDelegate {
 extension SearchDataSource {
     private func timezoneCell(_ tableView: NSTableView, _: RowType, _ row: Int) -> NSView? {
         if let message = tableView.makeView(withIdentifier: NSUserInterfaceItemIdentifier(rawValue: "resultCell"), owner: self) as? SearchResultTableViewCell {
-            let datasource = searchField.stringValue.isEmpty ? timezoneArray : timezoneFilteredArray
-            guard !datasource.isEmpty else {
-                return nil
+            let metadata = retrieveSelectedTimezone(row)
+            var title = metadata.formattedName + " (\(metadata.abbreviation))"
+            if !searchField.stringValue.isEmpty, let code = metadata.countryCode,
+               matchedCountries.contains(code),
+               let name = InterfaceLanguage.panelDateLocale.localizedString(forRegionCode: code) {
+                title += " · " + name
             }
-            message.sourceName.stringValue = datasource[row % datasource.count].formattedName + " (\(datasource[row % datasource.count].abbreviation))"
+            message.sourceName.stringValue = title
+            message.sourceName.toolTip = title
             return message
         }
         return nil
@@ -210,6 +256,7 @@ extension SearchDataSource {
         if let cityCell = tableView.makeView(withIdentifier: NSUserInterfaceItemIdentifier(rawValue: "resultCell"), owner: self) as? SearchResultTableViewCell {
             let timezoneData = filteredArray[row % filteredArray.count]
             cityCell.sourceName.stringValue = timezoneData.formattedAddress ?? "Error"
+            cityCell.sourceName.toolTip = cityCell.sourceName.stringValue
             return cityCell
         }
 
