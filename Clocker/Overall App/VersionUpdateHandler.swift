@@ -64,9 +64,6 @@ class VersionUpdateHandler: NSObject {
 
         applicationVersion = appVersion ?? "N/A"
 
-        // Bundle Identifier
-        self.applicationBundleID = Bundle.main.bundleIdentifier ?? "com.abhishek.Clocker"
-        
         //default settings
         self.updatePriority = .defaultPri;
         self.useAllAvailableLanguages = true;

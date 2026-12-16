@@ -134,7 +134,6 @@
 		9A13BAEA1CA88A76007C6CBE /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 9A13BAEC1CA88A76007C6CBE /* Localizable.strings */; };
 		9A20A04B1C4DEED200FB45AB /* IOKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9A20A04A1C4DEED200FB45AB /* IOKit.framework */; };
 		9A24A1881ED902CC0095201E /* EventKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9A24A1871ED902CC0095201E /* EventKit.framework */; };
-		9A3169C11D2CC5AA0079FDF8 /* com.abhishek.ClockerHelper.plist in Resources */ = {isa = PBXBuildFile; fileRef = 9A3169C01D2CC5AA0079FDF8 /* com.abhishek.ClockerHelper.plist */; };
 		9A43792A1BEC230A00F4E27F /* libc++.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 9A4379291BEC230A00F4E27F /* libc++.tbd */; };
 		9A56DB801C1CFB73004CE6AF /* MainMenu.xib in Resources */ = {isa = PBXBuildFile; fileRef = 9A56DB7D1C1CFB73004CE6AF /* MainMenu.xib */; };
 		9A5E75E4204CC39700119939 /* ShortcutRecorder.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9A86E2BC1CE04F1600547EE7 /* ShortcutRecorder.framework */; };
@@ -187,6 +186,7 @@
 		82D5FE390000000000000007 /* WidgetLocations.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82D5FE390000000000000002; };
 		82D5FE390000000000000008 /* WidgetLocations.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82D5FE390000000000000002; };
 		82D5FE390000000000000009 /* ClockerWidget.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 82D5FE390000000000000005; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		82D5FE390000000000000015 /* Media.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 9AB89E021CE97A4900EC8EB1 /* Media.xcassets */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -394,7 +394,6 @@
 		9A20A04A1C4DEED200FB45AB /* IOKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = IOKit.framework; path = System/Library/Frameworks/IOKit.framework; sourceTree = SDKROOT; };
 		9A20A06F1C4E804D00FB45AB /* ServiceManagement.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ServiceManagement.framework; path = System/Library/Frameworks/ServiceManagement.framework; sourceTree = SDKROOT; };
 		9A24A1871ED902CC0095201E /* EventKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = EventKit.framework; path = System/Library/Frameworks/EventKit.framework; sourceTree = SDKROOT; };
-		9A3169C01D2CC5AA0079FDF8 /* com.abhishek.ClockerHelper.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = com.abhishek.ClockerHelper.plist; path = Clocker/com.abhishek.ClockerHelper.plist; sourceTree = "<group>"; };
 		9A4379291BEC230A00F4E27F /* libc++.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = "libc++.tbd"; path = "usr/lib/libc++.tbd"; sourceTree = SDKROOT; };
 		9A43792B1BEC231100F4E27F /* libz.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = libz.tbd; path = usr/lib/libz.tbd; sourceTree = SDKROOT; };
 		9A4DC4DF2337F2EB00F03FA4 /* ru */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ru; path = ru.lproj/InfoPlist.strings; sourceTree = "<group>"; };
@@ -748,7 +747,6 @@
 		9A2000C61BFBCEF6002BFDE8 /* Utilties */ = {
 			isa = PBXGroup;
 			children = (
-				9A3169C01D2CC5AA0079FDF8 /* com.abhishek.ClockerHelper.plist */,
 				9A13BAE21CA882FA007C6CBE /* InfoPlist.strings */,
 				9A13BAEC1CA88A76007C6CBE /* Localizable.strings */,
 				C2CCCD8120619C4C00F2DFC2 /* LocationController.swift */,
@@ -1113,7 +1111,7 @@
 		82D5FE39000000000000000F /* ClockerWidget */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 82D5FE390000000000000010 /* Build configuration list for ClockerWidget */;
-			buildPhases = (82D5FE39000000000000000B /* Sources */, );
+			buildPhases = (82D5FE39000000000000000B /* Sources */, 82D5FE390000000000000019 /* Resources */, );
 			buildRules = ();
 			dependencies = ();
 			name = ClockerWidget;
@@ -1282,9 +1280,14 @@
 				3548C45A26BECF1B00AFB533 /* UpcomingEventViewItem.xib in Resources */,
 				35C36EF822595F14002FA5C6 /* Onboarding.storyboard in Resources */,
 				35C36F612259DE67002FA5C6 /* NotesPopover.xib in Resources */,
-				9A3169C11D2CC5AA0079FDF8 /* com.abhishek.ClockerHelper.plist in Resources */,
 				9A56DB801C1CFB73004CE6AF /* MainMenu.xib in Resources */,
 			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		82D5FE390000000000000019 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (82D5FE390000000000000015 /* Media.xcassets in Resources */, );
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
@@ -1579,7 +1582,7 @@
 		9A5B1A8B1BECDB5B00A77C68 /* Distribution */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				CLOCKER_BUNDLE_ID = com.abhishek.Clocker;
+				CLOCKER_BUNDLE_ID = com.stone.clocker;
 				CLOCKER_WIDGET_APP_GROUP = "$(DEVELOPMENT_TEAM).$(CLOCKER_BUNDLE_ID)";
 				CLOCKER_BUILD_VERSION = 1;
 				CLOCKER_MARKETING_VERSION = 0.9.0;
@@ -1734,7 +1737,7 @@
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				MTL_ENABLE_DEBUG_INFO = YES;
 				ONLY_ACTIVE_ARCH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = com.abhishek.ClockerHelper;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(CLOCKER_BUNDLE_ID).Helper";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -1772,7 +1775,7 @@
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				ONLY_ACTIVE_ARCH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = com.abhishek.ClockerHelper;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(CLOCKER_BUNDLE_ID).Helper";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -1810,7 +1813,7 @@
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				ONLY_ACTIVE_ARCH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = com.abhishek.ClockerHelper;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(CLOCKER_BUNDLE_ID).Helper";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -1856,7 +1859,7 @@
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = com.abhishek.ClockerUnitTests;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(CLOCKER_BUNDLE_ID).UnitTests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
@@ -1906,7 +1909,7 @@
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = com.abhishek.ClockerUnitTests;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(CLOCKER_BUNDLE_ID).UnitTests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_VERSION = 5.0;
@@ -1954,7 +1957,7 @@
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = com.abhishek.ClockerUnitTests;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(CLOCKER_BUNDLE_ID).UnitTests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_VERSION = 5.0;
@@ -1998,7 +2001,7 @@
 				);
 				MTL_ENABLE_DEBUG_INFO = YES;
 				ONLY_ACTIVE_ARCH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = com.abhishek.ClockerUITests;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(CLOCKER_BUNDLE_ID).UITests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_OBJC_BRIDGING_HEADER = "ClockerUITests/ClockerUITests-Bridging-Header.h";
@@ -2046,7 +2049,7 @@
 				);
 				MTL_ENABLE_DEBUG_INFO = NO;
 				ONLY_ACTIVE_ARCH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = com.abhishek.ClockerUITests;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(CLOCKER_BUNDLE_ID).UITests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_OBJC_BRIDGING_HEADER = "ClockerUITests/ClockerUITests-Bridging-Header.h";
@@ -2093,7 +2096,7 @@
 				);
 				MTL_ENABLE_DEBUG_INFO = NO;
 				ONLY_ACTIVE_ARCH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = com.abhishek.ClockerUITests;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(CLOCKER_BUNDLE_ID).UITests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_OBJC_BRIDGING_HEADER = "ClockerUITests/ClockerUITests-Bridging-Header.h";
@@ -2105,7 +2108,7 @@
 		DD4F7C2013C30F9F00825C6E /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				CLOCKER_BUNDLE_ID = com.abhishek.Clocker;
+				CLOCKER_BUNDLE_ID = com.stone.clocker.dev;
 				CLOCKER_WIDGET_APP_GROUP = "$(DEVELOPMENT_TEAM).$(CLOCKER_BUNDLE_ID)";
 				CLOCKER_BUILD_VERSION = 1;
 				CLOCKER_MARKETING_VERSION = 0.9.0;
@@ -2163,7 +2166,7 @@
 		DD4F7C2113C30F9F00825C6E /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				CLOCKER_BUNDLE_ID = com.abhishek.Clocker;
+				CLOCKER_BUNDLE_ID = com.stone.clocker;
 				CLOCKER_WIDGET_APP_GROUP = "$(DEVELOPMENT_TEAM).$(CLOCKER_BUNDLE_ID)";
 				CLOCKER_BUILD_VERSION = 1;
 				CLOCKER_MARKETING_VERSION = 0.9.0;
@@ -2217,7 +2220,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CLOCKER_UPDATE_FEED = "http://127.0.0.1:8765/appcast.xml";
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_APPICON_NAME = DevAppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = "Accent Color";
 				CLANG_ANALYZER_GCD_PERFORMANCE = YES;
 				CLANG_ANALYZER_LOCALIZABILITY_EMPTY_CONTEXT = YES;
@@ -2378,7 +2381,9 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
-				CODE_SIGN_ENTITLEMENTS = ClockerWidget/ClockerWidget.entitlements;
+				ASSETCATALOG_COMPILER_APPICON_NAME = DevAppIcon;
+				CLOCKER_WIDGET_DISPLAY_NAME = "Clocker Dev";
+				CODE_SIGN_ENTITLEMENTS = "ClockerWidget/ClockerWidget.entitlements";
 				CODE_SIGN_STYLE = Manual;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = ClockerWidget/Info.plist;
@@ -2395,7 +2400,9 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
-				CODE_SIGN_ENTITLEMENTS = ClockerWidget/ClockerWidget.entitlements;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CLOCKER_WIDGET_DISPLAY_NAME = "Clocker";
+				CODE_SIGN_ENTITLEMENTS = "ClockerWidget/ClockerWidget.entitlements";
 				CODE_SIGN_STYLE = Manual;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = ClockerWidget/Info.plist;
@@ -2412,7 +2419,9 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
-				CODE_SIGN_ENTITLEMENTS = ClockerWidget/ClockerWidget.entitlements;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CLOCKER_WIDGET_DISPLAY_NAME = "Clocker";
+				CODE_SIGN_ENTITLEMENTS = "ClockerWidget/ClockerWidget.entitlements";
 				CODE_SIGN_STYLE = Manual;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = ClockerWidget/Info.plist;

@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleDisplayName</key>
-	<string>Clocker</string>
+	<string>$(CLOCKER_WIDGET_DISPLAY_NAME)</string>
 	<key>ClockerWidgetAppGroup</key>
 	<string>$(CLOCKER_WIDGET_APP_GROUP)</string>
 	<key>NSExtension</key>

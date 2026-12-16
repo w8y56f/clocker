@@ -5,12 +5,13 @@ import ServiceManagement
 
 struct StartupManager {
     func toggleLogin(_ shouldStartAtLogin: Bool) {
-        if !SMLoginItemSetEnabled("com.abhishek.ClockerHelper" as CFString, shouldStartAtLogin) {
+        guard let bundleID = Bundle.main.bundleIdentifier,
+              SMLoginItemSetEnabled((bundleID + ".Helper") as CFString, shouldStartAtLogin) else {
             Logger.log(object: ["Successful": "NO"], for: "Start Clocker Login")
             addClockerToLoginItemsManually()
-        } else {
-            Logger.log(object: ["Successful": "YES"], for: "Start Clocker Login")
+            return
         }
+        Logger.log(object: ["Successful": "YES"], for: "Start Clocker Login")
     }
 
     private func addClockerToLoginItemsManually() {

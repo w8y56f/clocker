@@ -346,21 +346,38 @@ class StatusItemHandler: NSObject {
         menubarTimer?.invalidate()
     }
     
+    private lazy var clockerIcon: NSImage? = {
+        guard let original = NSImage(named: .menubarIcon) else { return nil }
+        #if DEBUG
+        let size = original.size
+        let image = NSImage(size: size, flipped: false) { bounds in
+            original.draw(in: bounds)
+            NSColor.systemOrange.setFill()
+            bounds.fill(using: .sourceIn)
+            return true
+        }
+        image.isTemplate = false
+        return image
+        #else
+        return original
+        #endif
+    }()
+
     private func setClockerIcon() {
         if statusItem.button?.subviews.isEmpty == false {
             statusItem.button?.subviews = []
         }
-        
-        if statusItem.button?.image?.name() == NSImage.Name.menubarIcon {
+
+        if let clockerIcon, statusItem.button?.image === clockerIcon {
             return
         }
-        
+
         statusItem.button?.title = UserDefaultKeys.emptyString
-        statusItem.button?.image = NSImage(named: .menubarIcon)
+        statusItem.button?.image = clockerIcon
         statusItem.button?.imagePosition = .imageOnly
         statusItem.button?.toolTip = "Clocker"
     }
-    
+
     private func setupForStandardText() {
         var menubarText = UserDefaultKeys.emptyString
         

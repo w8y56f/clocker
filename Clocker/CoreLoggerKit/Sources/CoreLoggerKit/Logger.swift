@@ -6,7 +6,7 @@ import os.log
 import os.signpost
 
 public class Logger: NSObject {
-    let logObjc = OSLog(subsystem: "com.abhishek.Clocker", category: "app")
+    let logObjc = OSLog(subsystem: Bundle.main.bundleIdentifier ?? "com.stone.clocker", category: "app")
 
     public class func log(object annotations: [String: Any]?, for event: NSString) {
         #if DEBUG
@@ -27,7 +27,7 @@ public class Logger: NSObject {
 
 @available(OSX 10.14, *)
 public class PerfLogger: NSObject {
-    static var panelLog = OSLog(subsystem: "com.abhishek.Clocker",
+    static var panelLog = OSLog(subsystem: Bundle.main.bundleIdentifier ?? "com.stone.clocker",
                                 category: "Open Panel")
     static let signpostID = OSSignpostID(log: panelLog)
 
