@@ -7,3 +7,5 @@ Clocker/Clocker.xcodeproj/xcuserdata/abhishek_banthia.xcuserdatad/xcdebugger/Bre
 *.xcuserstate
 .DS_Store
 **/Keys.plist
+
+/build/
