@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?><!-- sparkle-sign-warning:
+IMPORTANT: This file was signed by Sparkle. Any modifications to this file requires re-signing this file with generate_appcast or sign_update! The signed signature will be embedded at the end of this file.
+--><rss version="2.0">
+  <channel>
+    <title>Clocker Updates</title>
+    <link>https://github.com/w8y56f/clocker/releases</link>
+    <description>Stable Clocker releases</description>
+  </channel>
+</rss><!-- sparkle-signatures:
+edSignature: 9AlKhjMzwnMSQjOSR6NKseGtO1m6OWlkL6Ut+SELQwvMj4TlHA7STRJ2M5xE/WiL0cEQ+WH9WBLm6bPmDdmECQ==
+length: 492
+-->
