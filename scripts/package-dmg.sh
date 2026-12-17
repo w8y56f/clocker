@@ -4,6 +4,12 @@ set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 build_dir=${CLOCKER_BUILD_DIR:-"$root/build"}
 configuration=Release
+adhoc=false
+if [[ "${1:-}" == --ad-hoc ]]; then
+    adhoc=true
+    shift
+    set -- "$@" CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO
+fi
 if [[ "${1:-}" == --debug ]]; then
     configuration=Debug
     shift
@@ -39,6 +45,21 @@ build=$(plutil -extract CFBundleVersion raw "$info")
 verify_app() {
     local bundle=$1 binary
     codesign --verify --deep --strict "$bundle"
+    if $adhoc; then
+        local component entitlements
+        for component in "$bundle" "$bundle/Contents/PlugIns/ClockerWidget.appex"; do
+            codesign -dv "$component" 2>&1 | grep -Fx 'Signature=adhoc' >/dev/null || {
+                echo "Expected ad hoc signature on $component" >&2
+                return 1
+            }
+            entitlements=$(codesign -d --entitlements - "$component" 2>/dev/null)
+            [[ "$entitlements" == *com.apple.security.app-sandbox* &&
+               "$entitlements" != *com.apple.security.get-task-allow* ]] || {
+                echo "Unexpected sandbox or debug entitlements on $component" >&2
+                return 1
+            }
+        done
+    fi
     while IFS= read -r -d '' binary; do
         if [[ "$(file -b "$binary")" == *Mach-O* ]]; then
             xcrun lipo "$binary" -verify_arch arm64 x86_64 || {
