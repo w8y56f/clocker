@@ -1,5 +1,6 @@
 // Copyright © 2015–2026 Adrak Studio LLC
 
+import AppIntents
 import SwiftUI
 import WidgetKit
 
@@ -37,11 +38,34 @@ private struct ClockProvider: TimelineProvider {
     }
 }
 
+// Handle taps in the widget so the system doesn't launch Clocker.
+struct ClockWidgetTapIntent: AppIntent {
+    static let title: LocalizedStringResource = "View Clocks"
+    static let isDiscoverable = false
+    static let openAppWhenRun = false
+
+    func perform() async throws -> some IntentResult {
+        .result()
+    }
+}
+
 private struct ClockWidgetView: View {
     let entry: ClockEntry
     @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetContentMargins) private var margins
 
     var body: some View {
+        Button(intent: ClockWidgetTapIntent()) {
+            content
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .padding(margins)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .containerBackground(Color(nsColor: .windowBackgroundColor), for: .widget)
+    }
+
+    private var content: some View {
         Group {
             if let snapshot = entry.snapshot, !snapshot.locations.isEmpty {
                 let limit = family == .systemSmall ? 1 : (family == .systemMedium ? 3 : 6)
@@ -61,7 +85,6 @@ private struct ClockWidgetView: View {
                 }
             }
         }
-        .containerBackground(Color(nsColor: .windowBackgroundColor), for: .widget)
     }
 
     private func row(_ location: WidgetLocation, snapshot: WidgetSnapshot) -> some View {
@@ -127,5 +150,6 @@ struct ClockerWidget: Widget {
         .configurationDisplayName("Clocker Time Zones")
         .description("See the current time in your saved locations.")
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
+        .contentMarginsDisabled()
     }
 }
